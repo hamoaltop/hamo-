@@ -31,7 +31,7 @@ local function main()
 		BoatSpeed = 120, StickersEnabled = true, StickerIndex = 1,
 	}
 
-	local STICKERS = { "👻", "⚡", "🎯", "🔥", "⚓" }
+	local STICKERS = { "G", "Z", "A", "F", "S" }
 
 	local function getFont()
 		return Settings.FontBold and Enum.Font.GothamBold or Enum.Font.Code
@@ -169,7 +169,7 @@ local function main()
 		end
 	end)
 
-	-- دائرة الهدف على العدو فقط (تتحدّث فقط عند تغيّر الهدف)
+	-- Target circle on enemy only
 	local targetCircleGui = Instance.new("BillboardGui")
 	targetCircleGui.Name = "HamoTargetCircle"
 	targetCircleGui.Size = UDim2.new(0, 34, 0, 34)
@@ -794,7 +794,7 @@ local function main()
 	LangBtn.Parent = Header
 	addFrame(LangBtn, 1.2, 7, 0.25)
 
-	-- ملصقات صغيرة على القايمة
+	-- Menu stickers
 	local stickerTopRight = Instance.new("TextLabel")
 	stickerTopRight.Size = UDim2.new(0, 26, 0, 26)
 	stickerTopRight.Position = UDim2.new(1, -30, 0, 48)
@@ -809,12 +809,12 @@ local function main()
 	stickerBottomLeft.Position = UDim2.new(0, 6, 1, -30)
 	stickerBottomLeft.BackgroundTransparency = 1
 	stickerBottomLeft.TextSize = 16
-	stickerBottomLeft.Text = "⚡"
+	stickerBottomLeft.Text = "Z"
 	stickerBottomLeft.ZIndex = 5
 	stickerBottomLeft.Parent = MainFrame
 
 	local function refreshStickers()
-		local st = STICKERS[Settings.StickerIndex] or "👻"
+		local st = STICKERS[Settings.StickerIndex] or "G"
 		StickerBtn.Text = st
 		stickerTopRight.Text = st
 		stickerTopRight.Visible = Settings.StickersEnabled
@@ -1392,4 +1392,4 @@ local function main()
 		setBoat(math.clamp((x - ax) / aw, 0, 1) * MAX_BOAT_SPEED)
 	end
 	hit.InputBegan:Connect(function(input)
-		if in
+		if input.UserInputType == Enum.UserInputType.Mo
