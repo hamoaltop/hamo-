@@ -1,3 +1,4 @@
+print("[HAMO] boot 1")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -10,9 +11,7 @@ local LocalPlayer = Players.LocalPlayer
 local Camera = Workspace.CurrentCamera
 
 local vim = nil
-pcall(function()
-	vim = game:GetService("VirtualInputManager")
-end)
+pcall(function() vim = game:GetService("VirtualInputManager") end)
 
 local MAX_BOAT_SPEED = 500
 local SPEED_PRESETS = { 100, 200, 300 }
@@ -24,117 +23,63 @@ local ICON_ASSET_ID = "rbxassetid://0"
 local BG_MAP_ASSET_ID = "rbxassetid://0"
 
 local ICONS = {
-	Speed = "⚡",
-	Jump = "🦘",
-	PlayerESP = "👁",
-	FruitESP = "🍎",
-	WaterWalk = "🌊",
-	AntiLag = "⚙",
-	Aimbot = "🎯",
-	FastAttack = "⚔",
-	MultiTarget = "🎯",
-	AutoProximity = "📍",
-	AutoFace = "🧭",
-	BoatSpeed = "⛵",
+	Speed = "⚡", Jump = "🦘", PlayerESP = "👁", FruitESP = "🍎",
+	WaterWalk = "🌊", AntiLag = "⚙", Aimbot = "🎯", FastAttack = "⚔",
+	MultiTarget = "🎯", AutoProximity = "📍", AutoFace = "🧭", BoatSpeed = "⛵",
 }
 
 local Settings = {
-	Lang = "EN",
-	SpeedEnabled = false,
-	SpeedValue = 100,
-	JumpEnabled = false,
-	JumpValue = 100,
-	WaterWalk = true,
-	PlayerESP = false,
-	FruitESP = false,
-	AimbotShowBox = false,
-	AimbotEnabled = false,
-	MaxAimDist = 800,
-	AntiLagUsed = false,
-	ActiveTab = "PVP",
-
-	SilentAim = true,
-	TeamCheck = false,
-	Smoothness = 0.25,
-	TargetPart = "Head",
-
-	FastAttack = false,
-	AutoProximity = true,
-	MultiTarget = true,
-	AutoFace = false,
-	AttackDelay = 0.06,
-	AttackRange = 75,
-	MaxTargets = 12,
-
-	BoatSpeedEnabled = false,
-	BoatSpeed = 120
+	Lang = "EN", SpeedEnabled = false, SpeedValue = 100,
+	JumpEnabled = false, JumpValue = 100, WaterWalk = true,
+	PlayerESP = false, FruitESP = false, AimbotShowBox = false,
+	AimbotEnabled = false, MaxAimDist = 800, AntiLagUsed = false,
+	ActiveTab = "PVP", SilentAim = true, TeamCheck = false,
+	Smoothness = 0.25, TargetPart = "Head", FastAttack = false,
+	AutoProximity = true, MultiTarget = true, AutoFace = false,
+	AttackDelay = 0.06, AttackRange = 75, MaxTargets = 12,
+	BoatSpeedEnabled = false, BoatSpeed = 120,
 }
 
 local Texts = {
 	EN = {
-		Title = "HAMO",
-		LangBtn = "AR",
-		AntiLag = "> EXEC: ANTI_LAG",
-		AntiLagDone = "[OK] ANTI_LAG_ACTIVE",
-		WaterWalk = "WATER_WALK",
-		Speed = "SPEED",
-		Jump = "JUMP",
-		PlayerESP = "ESP_PLAYERS",
-		FruitESP = "ESP_FRUITS",
-		Aimbot = "AIMBOT",
-		TabMain = "PVP",
-		TabAttack = "FAST ATK",
-		TabSea = "THE SEA",
-		FastAttack = "FAST_ATTACK",
-		MultiTarget = "MULTI_TARGET",
-		AutoProximity = "AUTO_PROX",
-		AutoFace = "AUTO_FACE_NPC",
-		BoatSpeed = "BOAT_SPEED",
-		QuickAimTitle = "AIMBOT",
-		AttackInfo = "⚔  Swords & Guns only  —  Fruits excluded",
-		On = "ON",
-		Off = "OFF"
+		Title = "HAMO", LangBtn = "AR", AntiLag = "> EXEC: ANTI_LAG",
+		AntiLagDone = "[OK] ANTI_LAG_ACTIVE", WaterWalk = "WATER_WALK",
+		Speed = "SPEED", Jump = "JUMP", PlayerESP = "ESP_PLAYERS",
+		FruitESP = "ESP_FRUITS", Aimbot = "AIMBOT", TabMain = "PVP",
+		TabAttack = "FAST ATK", TabSea = "THE SEA", FastAttack = "FAST_ATTACK",
+		MultiTarget = "MULTI_TARGET", AutoProximity = "AUTO_PROX",
+		AutoFace = "AUTO_FACE_NPC", BoatSpeed = "BOAT_SPEED",
+		QuickAimTitle = "AIMBOT", AttackInfo = "⚔  Swords & Guns only  —  Fruits excluded",
+		On = "ON", Off = "OFF",
 	},
 	AR = {
-		Title = "HAMO",
-		LangBtn = "EN",
-		AntiLag = "⚡ تقليل اللاج",
-		AntiLagDone = "✓ تم تقليل اللاج",
-		WaterWalk = "الوقوف على الماء",
-		Speed = "السرعة",
-		Jump = "القفز",
-		PlayerESP = "كشف اللاعبين",
-		FruitESP = "كشف الفواكه",
-		Aimbot = "ايم بوت",
-		TabMain = "PVP",
-		TabAttack = "فاست اتاك",
-		TabSea = "البحر",
-		FastAttack = "هجوم سريع",
-		MultiTarget = "استهداف متعدد",
-		AutoProximity = "تفعيل عند القرب",
-		AutoFace = "توجيه للـ NPC",
-		BoatSpeed = "سرعة القارب",
-		QuickAimTitle = "ايم بوت",
-		AttackInfo = "⚔  سيف ومسدس فقط  —  الفواكه مستثناة",
-		On = "مفعّل",
-		Off = "مقفول"
-	}
+		Title = "HAMO", LangBtn = "EN", AntiLag = "⚡ تقليل اللاج",
+		AntiLagDone = "✓ تم تقليل اللاج", WaterWalk = "الوقوف على الماء",
+		Speed = "السرعة", Jump = "القفز", PlayerESP = "كشف اللاعبين",
+		FruitESP = "كشف الفواكه", Aimbot = "ايم بوت", TabMain = "PVP",
+		TabAttack = "فاست اتاك", TabSea = "البحر", FastAttack = "هجوم سريع",
+		MultiTarget = "استهداف متعدد", AutoProximity = "تفعيل عند القرب",
+		AutoFace = "توجيه للـ NPC", BoatSpeed = "سرعة القارب",
+		QuickAimTitle = "ايم بوت", AttackInfo = "⚔  سيف ومسدس فقط  —  الفواكه مستثناة",
+		On = "مفعّل", Off = "مقفول",
+	},
 }
 
 local function getText(key)
 	local dict = Texts[Settings.Lang] or Texts.EN
 	return dict[key] or Texts.EN[key]
 end
-
 local function getIcon(key)
 	return ICONS[key] and (ICONS[key] .. "  ") or ""
 end
-
 local function getFont()
 	return (Settings.Lang == "AR") and Enum.Font.GothamBold or Enum.Font.Code
 end
 
-local parentGui = (gethui and gethui()) or LocalPlayer:WaitForChild("PlayerGui")
+local parentGui = LocalPlayer:WaitForChild("PlayerGui")
+pcall(function()
+	if gethui then parentGui = gethui() end
+end)
 if parentGui:FindFirstChild("HamoHubGui") then
 	parentGui.HamoHubGui:Destroy()
 end
@@ -142,10 +87,7 @@ end
 local function makeDraggable(guiObject, onClick, threshold, moveTarget)
 	threshold = threshold or 4
 	local target = moveTarget or guiObject
-	local dragging = false
-	local dragStart = Vector2.zero
-	local startPos = UDim2.new()
-	local moved = false
+	local dragging, dragStart, startPos, moved = false, Vector2.zero, UDim2.new(), false
 	local conns = {}
 
 	local function cleanup()
@@ -156,9 +98,7 @@ local function makeDraggable(guiObject, onClick, threshold, moveTarget)
 
 	guiObject.InputBegan:Connect(function(input)
 		if input.UserInputType ~= Enum.UserInputType.MouseButton1
-			and input.UserInputType ~= Enum.UserInputType.Touch then
-			return
-		end
+			and input.UserInputType ~= Enum.UserInputType.Touch then return end
 		dragging = true
 		moved = false
 		dragStart = Vector2.new(input.Position.X, input.Position.Y)
@@ -168,11 +108,8 @@ local function makeDraggable(guiObject, onClick, threshold, moveTarget)
 			if not dragging then return end
 			if changed.UserInputType ~= Enum.UserInputType.MouseMovement
 				and changed.UserInputType ~= Enum.UserInputType.Touch then return end
-
 			local delta = Vector2.new(changed.Position.X, changed.Position.Y) - dragStart
-			if delta.Magnitude > threshold then
-				moved = true
-			end
+			if delta.Magnitude > threshold then moved = true end
 			if moved then
 				target.Position = UDim2.new(
 					startPos.X.Scale, startPos.X.Offset + delta.X,
@@ -186,17 +123,13 @@ local function makeDraggable(guiObject, onClick, threshold, moveTarget)
 				and ended.UserInputType ~= Enum.UserInputType.Touch then return end
 			local wasClick = not moved
 			cleanup()
-			if wasClick and onClick then
-				onClick()
-			end
+			if wasClick and onClick then onClick() end
 		end))
 	end)
 end
 
-local WATER_SURFACE_Y = -1.8
-local WATER_THICKNESS = 12
-local WATER_SIZE = 60
-
+-- ===== منصة الماء =====
+local WATER_SURFACE_Y, WATER_THICKNESS, WATER_SIZE = -1.8, 12, 60
 local waterPart = Instance.new("Part")
 waterPart.Name = "HamoWaterPlatform"
 waterPart.Anchored = true
@@ -208,27 +141,16 @@ waterPart.Parent = Workspace
 
 RunService.Heartbeat:Connect(function()
 	Camera = Workspace.CurrentCamera
-	if not Settings.WaterWalk then
-		waterPart.CanCollide = false
-		waterPart.Position = Vector3.new(0, -500, 0)
-		return
-	end
-
 	local char = LocalPlayer.Character
 	local root = char and char:FindFirstChild("HumanoidRootPart")
-	if not root then
+	if not Settings.WaterWalk or not root then
 		waterPart.CanCollide = false
 		waterPart.Position = Vector3.new(0, -500, 0)
 		return
 	end
-
 	if root.Position.Y > WATER_SURFACE_Y + 0.5 then
 		waterPart.CanCollide = true
-		waterPart.Position = Vector3.new(
-			root.Position.X,
-			WATER_SURFACE_Y - (WATER_THICKNESS / 2),
-			root.Position.Z
-		)
+		waterPart.Position = Vector3.new(root.Position.X, WATER_SURFACE_Y - (WATER_THICKNESS / 2), root.Position.Z)
 	else
 		waterPart.CanCollide = false
 		waterPart.Position = Vector3.new(0, -500, 0)
@@ -252,13 +174,10 @@ local function isFruitTool(tool)
 		if low == "sword" or low == "gun" then return false end
 	end
 	if tool:GetAttribute("FruitName") ~= nil then return true end
-	local name = string.lower(tool.Name or "")
-	if string.find(name, "fruit", 1, true) then return true end
-	return false
+	return string.find(string.lower(tool.Name or ""), "fruit", 1, true) ~= nil
 end
 
 local currentTargetPart = nil
-
 local function isZezAimActive()
 	return Settings.AimbotShowBox and Settings.AimbotEnabled
 end
@@ -267,21 +186,19 @@ local function getClosestPlayerTarget()
 	local char = LocalPlayer.Character
 	local myRoot = char and char:FindFirstChild("HumanoidRootPart")
 	if not myRoot then return nil end
-
-	local closestPart = nil
-	local shortestDist = Settings.MaxAimDist
-
+	local closestPart, shortestDist = nil, Settings.MaxAimDist
 	for _, plr in ipairs(Players:GetPlayers()) do
 		if plr ~= LocalPlayer and plr.Character then
-			if Settings.TeamCheck and plr.Team == LocalPlayer.Team then continue end
-			local hum = plr.Character:FindFirstChildOfClass("Humanoid")
-			local part = plr.Character:FindFirstChild(Settings.TargetPart)
-				or plr.Character:FindFirstChild("HumanoidRootPart")
-			if hum and hum.Health > 0 and part then
-				local dist = (myRoot.Position - part.Position).Magnitude
-				if dist < shortestDist then
-					shortestDist = dist
-					closestPart = part
+			if not (Settings.TeamCheck and plr.Team == LocalPlayer.Team) then
+				local hum = plr.Character:FindFirstChildOfClass("Humanoid")
+				local part = plr.Character:FindFirstChild(Settings.TargetPart)
+					or plr.Character:FindFirstChild("HumanoidRootPart")
+				if hum and hum.Health > 0 and part then
+					local dist = (myRoot.Position - part.Position).Magnitude
+					if dist < shortestDist then
+						shortestDist = dist
+						closestPart = part
+					end
 				end
 			end
 		end
@@ -291,7 +208,14 @@ end
 
 local lastTargetScan = 0
 local rayParams = RaycastParams.new()
-rayParams.FilterType = Enum.RaycastFilterType.Exclude
+pcall(function()
+	rayParams.FilterType = Enum.RaycastFilterType.Exclude
+end)
+pcall(function()
+	if rayParams.FilterType ~= Enum.RaycastFilterType.Exclude then
+		rayParams.FilterType = Enum.RaycastFilterType.Blacklist
+	end
+end)
 
 RunService.RenderStepped:Connect(function()
 	local char = LocalPlayer.Character
@@ -302,17 +226,13 @@ RunService.RenderStepped:Connect(function()
 	if hum and root then
 		if Settings.SpeedEnabled then
 			local desired = ALLOWED_SPEEDS[Settings.SpeedValue] and Settings.SpeedValue or 100
-
 			rayParams.FilterDescendantsInstances = { char, waterPart }
 			local dir = hum.MoveDirection
 			local blocked = false
 			if dir.Magnitude > 0.05 then
 				local hit = Workspace:Raycast(root.Position, dir.Unit * 2.5, rayParams)
-				if hit and hit.Distance < 1.9 then
-					blocked = true
-				end
+				if hit and hit.Distance < 1.9 then blocked = true end
 			end
-
 			if blocked then
 				hum.WalkSpeed = 16
 				local v = root.AssemblyLinearVelocity
@@ -337,7 +257,8 @@ RunService.RenderStepped:Connect(function()
 	end
 end)
 
-do
+-- ===== Silent Aim =====
+pcall(function()
 	local function isNoiseRemote(self)
 		local n = self.Name
 		return string.find(n, "Analytics", 1, true)
@@ -346,20 +267,16 @@ do
 			or string.find(n, "Telemetry", 1, true)
 			or n == "Location"
 	end
-
 	if hookmetamethod and getnamecallmethod then
 		local oldNamecall
 		oldNamecall = hookmetamethod(game, "__namecall", function(self, ...)
 			local method = getnamecallmethod()
-
 			if isZezAimActive() and Settings.SilentAim and currentTargetPart and currentTargetPart.Parent then
 				local targetPos = currentTargetPart.Position
-
 				if (method == "FireServer" or method == "InvokeServer") and not isNoiseRemote(self) then
 					local args = { ... }
 					local cam = Workspace.CurrentCamera
 					local modified = false
-
 					for i = 1, #args do
 						local v = args[i]
 						local t = typeof(v)
@@ -376,21 +293,18 @@ do
 							end
 						end
 					end
-
 					if modified then
 						return oldNamecall(self, table.unpack(args))
 					end
 				end
 			end
-
 			return oldNamecall(self, ...)
 		end)
 	end
-end
+end)
 
-local lastAttack = 0
-local targetIndex = 0
-
+-- ===== Fast Attack =====
+local lastAttack, targetIndex = 0, 0
 local function getTargets(origin)
 	local out = {}
 	local enemies = Workspace:FindFirstChild("Enemies")
@@ -432,15 +346,12 @@ local function doAttack(targets, tool)
 	local char = LocalPlayer.Character
 	local root = char and char:FindFirstChild("HumanoidRootPart")
 	if not root or #targets == 0 then return end
-
 	targetIndex = (targetIndex % #targets) + 1
 	local focus = Settings.MultiTarget and targets[targetIndex] or targets[1]
-
 	if Settings.AutoFace and focus and focus.part then
 		local look = Vector3.new(focus.part.Position.X, root.Position.Y, focus.part.Position.Z)
 		root.CFrame = CFrame.lookAt(root.Position, look)
 	end
-
 	local net = ReplicatedStorage:FindFirstChild("Modules")
 	net = net and net:FindFirstChild("Net")
 	if net then
@@ -459,7 +370,6 @@ local function doAttack(targets, tool)
 			end
 		end
 	end
-
 	clickTool(tool)
 end
 
@@ -488,7 +398,6 @@ local function updateBoat(character)
 	if not Settings.BoatSpeedEnabled then return end
 	local seat, boat = findBoat(character)
 	if not seat then return end
-
 	local cap = math.clamp(Settings.BoatSpeed, 0, MAX_BOAT_SPEED)
 	if seat:IsA("VehicleSeat") then
 		seat.MaxSpeed = cap
@@ -517,16 +426,12 @@ RunService.Heartbeat:Connect(function()
 	local root = char and char:FindFirstChild("HumanoidRootPart")
 	local hum = char and char:FindFirstChildOfClass("Humanoid")
 	if not char or not root or not hum or hum.Health <= 0 then return end
-
 	pcall(updateBoat, char)
-
 	local tool = char:FindFirstChildOfClass("Tool")
 	if not tool then return end
 	if isFruitTool(tool) then return end
-
 	local targets = getTargets(root.Position)
 	if not ((Settings.FastAttack or Settings.AutoProximity) and #targets > 0) then return end
-
 	local now = os.clock()
 	if now - lastAttack >= Settings.AttackDelay then
 		lastAttack = now
@@ -537,10 +442,8 @@ end)
 local function applyAntiLag()
 	if Settings.AntiLagUsed then return end
 	Settings.AntiLagUsed = true
-
 	Lighting.GlobalShadows = false
 	Lighting.FogEnd = 9e9
-
 	for _, v in ipairs(Workspace:GetDescendants()) do
 		if v:IsA("BasePart") then
 			v.Material = Enum.Material.SmoothPlastic
@@ -576,16 +479,11 @@ local function clearPlayerESP()
 end
 
 local function updatePlayerESP()
-	if not Settings.PlayerESP then
-		clearPlayerESP()
-		return
-	end
-
+	if not Settings.PlayerESP then clearPlayerESP(); return end
 	for _, plr in ipairs(Players:GetPlayers()) do
 		if plr ~= LocalPlayer and plr.Character then
 			local body = getBodyAimPart(plr.Character)
 			local hum = plr.Character:FindFirstChildOfClass("Humanoid")
-
 			if body and hum and hum.Health > 0 then
 				local bill = body:FindFirstChild("HamoPlayerESP")
 				if not bill then
@@ -596,7 +494,6 @@ local function updatePlayerESP()
 					bill.StudsOffset = Vector3.new(0, 2.7, 0)
 					bill.AlwaysOnTop = true
 					bill.Parent = body
-
 					local lbl = Instance.new("TextLabel")
 					lbl.Name = "Label"
 					lbl.Size = UDim2.new(1, 0, 1, 0)
@@ -605,7 +502,6 @@ local function updatePlayerESP()
 					lbl.TextSize = 13
 					lbl.Parent = bill
 				end
-
 				local lbl = bill:FindFirstChild("Label")
 				if lbl then
 					lbl.Font = getFont()
@@ -625,9 +521,8 @@ end
 local blockedWords = {
 	"dealer", "gacha", "shop", "random", "vendor", "npc", "quest", "raid",
 	"mastery", "awakening", "title", "boat", "ship", "island", "boss",
-	"arena", "door", "tree", "rock", "water", "ocean", "spawn", "mesh", "cylinder"
+	"arena", "door", "tree", "rock", "water", "ocean", "spawn", "mesh", "cylinder",
 }
-
 local function hasBlockedWord(text)
 	local lower = " " .. string.lower(text or "") .. " "
 	for _, w in ipairs(blockedWords) do
@@ -635,43 +530,35 @@ local function hasBlockedWord(text)
 	end
 	return false
 end
-
 local function isInsideNPCOrShop(obj)
 	local cur = obj
 	while cur and cur ~= Workspace do
 		local n = string.lower(cur.Name)
 		if n == "npcs" or hasBlockedWord(n) then return true end
-		if cur:IsA("Model") and cur:FindFirstChildOfClass("Humanoid") and not Players:GetPlayerFromCharacter(cur) then
-			return true
-		end
+		if cur:IsA("Model") and cur:FindFirstChildOfClass("Humanoid")
+			and not Players:GetPlayerFromCharacter(cur) then return true end
 		cur = cur.Parent
 	end
 	return false
 end
-
 local function cleanFruitName(rawName)
 	local name = tostring(rawName or "")
 	name = name:gsub("%s*[Ff][Rr][Uu][Ii][Tt]%s*", " ")
 	name = name:gsub("^%s+", ""):gsub("%s+$", "")
 	return name
 end
-
 local function getSpawnedFruitEntry(obj)
 	if not obj or not obj.Parent or isInsideNPCOrShop(obj) then return nil end
-
 	local cur = obj
 	while cur and cur ~= Workspace do
 		if cur:IsA("Backpack") or Players:GetPlayerFromCharacter(cur) then return nil end
 		cur = cur.Parent
 	end
-
 	if obj:IsA("Tool") then
 		local handle = obj:FindFirstChild("Handle")
 		if handle and handle:IsA("BasePart") and string.find(string.lower(obj.Name), "fruit", 1, true) then
 			local clean = cleanFruitName(obj.Name)
-			if clean ~= "" and not hasBlockedWord(clean) then
-				return obj, handle, clean
-			end
+			if clean ~= "" and not hasBlockedWord(clean) then return obj, handle, clean end
 		end
 	elseif obj:IsA("Model") then
 		local raw = tostring(obj:GetAttribute("FruitName") or obj.Name)
@@ -679,24 +566,19 @@ local function getSpawnedFruitEntry(obj)
 			if obj:FindFirstChildOfClass("Humanoid") then return nil end
 			local anchor = obj.PrimaryPart or obj:FindFirstChild("Handle") or obj:FindFirstChildWhichIsA("BasePart")
 			local clean = cleanFruitName(raw)
-			if anchor and clean ~= "" and not hasBlockedWord(clean) then
-				return obj, anchor, clean
-			end
+			if anchor and clean ~= "" and not hasBlockedWord(clean) then return obj, anchor, clean end
 		end
 	end
 	return nil
 end
 
-local fruitTags = {}
-local fruitConns = {}
-
+local fruitTags, fruitConns = {}, {}
 local function clearFruitESP()
 	for container, bill in pairs(fruitTags) do
 		if bill and bill.Parent then bill:Destroy() end
 		fruitTags[container] = nil
 	end
 end
-
 local function attachFruitTag(container, anchor, cleanName)
 	local bill = fruitTags[container]
 	if not bill or not bill.Parent then
@@ -706,7 +588,6 @@ local function attachFruitTag(container, anchor, cleanName)
 		bill.StudsOffset = Vector3.new(0, 2.3, 0)
 		bill.AlwaysOnTop = true
 		bill.Parent = container
-
 		local lbl = Instance.new("TextLabel")
 		lbl.Name = "Label"
 		lbl.Size = UDim2.new(1, 0, 1, 0)
@@ -715,10 +596,8 @@ local function attachFruitTag(container, anchor, cleanName)
 		lbl.TextStrokeTransparency = 0.2
 		lbl.TextSize = 15
 		lbl.Parent = bill
-
 		fruitTags[container] = bill
 	end
-
 	bill.Adornee = anchor
 	local lbl = bill:FindFirstChild("Label")
 	if lbl then
@@ -726,7 +605,6 @@ local function attachFruitTag(container, anchor, cleanName)
 		lbl.Text = "🍎 " .. cleanName
 	end
 end
-
 local function initialFruitScan()
 	if not Settings.FruitESP then return end
 	local alive = {}
@@ -746,17 +624,11 @@ local function initialFruitScan()
 		end
 	end
 end
-
 local function setFruitESP(enabled)
 	Settings.FruitESP = enabled
 	for _, conn in ipairs(fruitConns) do conn:Disconnect() end
 	table.clear(fruitConns)
-
-	if not enabled then
-		clearFruitESP()
-		return
-	end
-
+	if not enabled then clearFruitESP(); return end
 	table.insert(fruitConns, Workspace.DescendantAdded:Connect(function(obj)
 		if obj:IsA("Tool") or obj:IsA("Model") then
 			task.defer(function()
@@ -768,7 +640,6 @@ local function setFruitESP(enabled)
 			end)
 		end
 	end))
-
 	table.insert(fruitConns, Workspace.DescendantRemoving:Connect(function(obj)
 		local bill = fruitTags[obj]
 		if bill then
@@ -776,7 +647,6 @@ local function setFruitESP(enabled)
 			fruitTags[obj] = nil
 		end
 	end))
-
 	task.spawn(initialFruitScan)
 end
 
@@ -793,6 +663,7 @@ Players.PlayerRemoving:Connect(function(plr)
 	end
 end)
 
+-- ===== الثيم =====
 local PALETTE = {
 	VoidBg     = Color3.fromRGB(7, 6, 7),
 	CardBg     = Color3.fromRGB(17, 12, 13),
@@ -807,7 +678,6 @@ local PALETTE = {
 	TextMain   = Color3.fromRGB(236, 226, 228),
 	TextMuted  = Color3.fromRGB(160, 140, 144),
 }
-
 local THEMES = {
 	{ name = "Blood",  base = Color3.fromRGB(214,32,44),  bright = Color3.fromRGB(255,92,104),  dark = Color3.fromRGB(52,8,12) },
 	{ name = "Gold",   base = Color3.fromRGB(198,156,86), bright = Color3.fromRGB(238,204,132), dark = Color3.fromRGB(122,88,42) },
@@ -821,21 +691,18 @@ local THEMES = {
 	{ name = "White",  base = Color3.fromRGB(220,228,235),bright = Color3.fromRGB(255,255,255), dark = Color3.fromRGB(140,150,160) },
 	{ name = "Yellow", base = Color3.fromRGB(255,225,70), bright = Color3.fromRGB(255,245,170), dark = Color3.fromRGB(160,135,30) },
 }
-
 local themeTargets = {}
 
 local function addGoldFrame(inst, thickness, cornerRadius, transparency)
 	local corner = Instance.new("UICorner")
 	corner.CornerRadius = UDim.new(0, cornerRadius or 8)
 	corner.Parent = inst
-
 	local stroke = Instance.new("UIStroke")
 	stroke.Color = PALETTE.Gold
 	stroke.Thickness = thickness or 1.6
 	stroke.Transparency = transparency or 0.15
 	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	stroke.Parent = inst
-
 	local grad = Instance.new("UIGradient")
 	grad.Color = ColorSequence.new({
 		ColorSequenceKeypoint.new(0, PALETTE.GoldBright),
@@ -844,7 +711,6 @@ local function addGoldFrame(inst, thickness, cornerRadius, transparency)
 	})
 	grad.Rotation = 90
 	grad.Parent = stroke
-
 	table.insert(themeTargets, { stroke = stroke, grad = grad })
 	return stroke
 end
@@ -852,12 +718,12 @@ end
 local function pulse(inst, baseSize, peak, duration)
 	if not inst or not inst.Parent then return end
 	TweenService:Create(inst, TweenInfo.new(duration * 0.4, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
-		Size = peak
+		Size = peak,
 	}):Play()
 	task.delay(duration * 0.4, function()
 		if inst and inst.Parent then
 			TweenService:Create(inst, TweenInfo.new(duration * 0.6, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
-				Size = baseSize
+				Size = baseSize,
 			}):Play()
 		end
 	end)
@@ -869,7 +735,7 @@ ScreenGui.ResetOnSpawn = false
 ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 ScreenGui.Parent = parentGui
 
--- ==== خط الإيم بوت (رفيع 1px — من جسمك إلى جسم العدو) ====
+-- ===== الخط =====
 local TracerLine = Instance.new("Frame")
 TracerLine.Name = "HamoTracer"
 TracerLine.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -894,14 +760,12 @@ local function updateTracer()
 		TracerLine.Visible = false
 		return
 	end
-
 	local fromVec, fromOn = cam:WorldToViewportPoint(myRoot.Position)
 	local toVec, toOn = cam:WorldToViewportPoint(currentTargetPart.Position)
 	if not toOn then
 		TracerLine.Visible = false
 		return
 	end
-
 	local vp = cam.ViewportSize
 	local origin = fromOn and Vector2.new(fromVec.X, fromVec.Y) or Vector2.new(vp.X * 0.5, vp.Y)
 	local target = Vector2.new(toVec.X, toVec.Y)
@@ -911,18 +775,15 @@ local function updateTracer()
 		TracerLine.Visible = false
 		return
 	end
-
-	local angle = math.deg(math.atan2(delta.Y, delta.X))
-	local mid = (origin + target) * 0.5
-
 	TracerLine.Visible = true
-	TracerLine.Position = UDim2.new(0, mid.X, 0, mid.Y)
+	TracerLine.Position = UDim2.new(0, (origin.X + target.X) * 0.5, 0, (origin.Y + target.Y) * 0.5)
 	TracerLine.Size = UDim2.new(0, length, 0, 1)
-	TracerLine.Rotation = angle
+	TracerLine.Rotation = math.deg(math.atan2(delta.Y, delta.X))
 end
 
 RunService.RenderStepped:Connect(updateTracer)
 
+-- ===== أيقونة =====
 local ToggleSquare = Instance.new("ImageButton")
 ToggleSquare.Name = "HamoToggleIcon"
 ToggleSquare.Size = UDim2.new(0, 64, 0, 64)
@@ -959,7 +820,6 @@ MainFrame.Visible = false
 MainFrame.Active = true
 MainFrame.Parent = ScreenGui
 addGoldFrame(MainFrame, 2.2, 12, 0.08)
-
 makeDraggable(MainFrame, nil, 8)
 
 local BgMap = Instance.new("ImageLabel")
@@ -982,7 +842,6 @@ Header.BackgroundColor3 = PALETTE.HeaderBg
 Header.ZIndex = 2
 Header.Parent = MainFrame
 addGoldFrame(Header, 1.8, 9, 0.1)
-
 makeDraggable(Header, nil, 8, MainFrame)
 
 local Title = Instance.new("TextLabel")
@@ -1064,12 +923,8 @@ local function applyTheme(theme)
 	})
 	Title.TextColor3 = theme.bright
 	ToggleLabel.TextColor3 = theme.bright
-	if qTitle and qTitle.Parent then
-		qTitle.TextColor3 = theme.bright
-	end
-	if sliderKnob and sliderKnob.Parent then
-		sliderKnob.BackgroundColor3 = theme.bright
-	end
+	if qTitle and qTitle.Parent then qTitle.TextColor3 = theme.bright end
+	if sliderKnob and sliderKnob.Parent then sliderKnob.BackgroundColor3 = theme.bright end
 end
 
 local dotButtons = {}
@@ -1083,15 +938,12 @@ for i, theme in ipairs(THEMES) do
 	dot.ZIndex = 4
 	dot.Parent = ColorBar
 	Instance.new("UICorner", dot).CornerRadius = UDim.new(1, 0)
-
 	local st = Instance.new("UIStroke")
 	st.Color = theme.bright
 	st.Thickness = (i == 1) and 1.8 or 1.2
 	st.Transparency = (i == 1) and 0 or 0.5
 	st.Parent = dot
-
 	table.insert(dotButtons, { dot = dot, stroke = st, theme = theme })
-
 	dot.MouseButton1Click:Connect(function()
 		applyTheme(theme)
 		pulse(dot, UDim2.new(0, 16, 0, 16), UDim2.new(0, 22, 0, 22), 0.18)
@@ -1125,8 +977,8 @@ local function makeTabBtn(text, xScale, widthScale)
 end
 
 local tabMainBtn, tabMainStroke = makeTabBtn(getText("TabMain"), 0, 0.34)
-local tabAtkBtn, tabAtkStroke   = makeTabBtn(getText("TabAttack"), 0.34, 0.33)
-local tabSeaBtn, tabSeaStroke   = makeTabBtn(getText("TabSea"), 0.67, 0.33)
+local tabAtkBtn, tabAtkStroke = makeTabBtn(getText("TabAttack"), 0.34, 0.33)
+local tabSeaBtn, tabSeaStroke = makeTabBtn(getText("TabSea"), 0.67, 0.33)
 
 local function makePage()
 	local sf = Instance.new("ScrollingFrame")
@@ -1138,11 +990,9 @@ local function makePage()
 	sf.CanvasSize = UDim2.new(0, 0, 0, 0)
 	sf.ZIndex = 2
 	sf.Parent = MainFrame
-
 	local lay = Instance.new("UIListLayout")
 	lay.Padding = UDim.new(0, 8)
 	lay.Parent = sf
-
 	lay:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
 		sf.CanvasSize = UDim2.new(0, 0, 0, lay.AbsoluteContentSize.Y + 12)
 	end)
@@ -1157,7 +1007,6 @@ local function refreshTabs()
 	mainPage.Visible = (Settings.ActiveTab == "PVP")
 	attackPage.Visible = (Settings.ActiveTab == "FAST_ATK")
 	seaPage.Visible = (Settings.ActiveTab == "THE_SEA")
-
 	local function paintTab(btn, st, active)
 		btn.Font = getFont()
 		btn.BackgroundColor3 = active and PALETTE.CardActive or PALETTE.CardBg
@@ -1168,11 +1017,9 @@ local function refreshTabs()
 			pulse(btn, btn.Size, UDim2.new(btn.Size.X.Scale, btn.Size.X.Offset, 0, 32), 0.22)
 		end
 	end
-
 	tabMainBtn.Text = getText("TabMain")
 	tabAtkBtn.Text = getText("TabAttack")
 	tabSeaBtn.Text = getText("TabSea")
-
 	paintTab(tabMainBtn, tabMainStroke, Settings.ActiveTab == "PVP")
 	paintTab(tabAtkBtn, tabAtkStroke, Settings.ActiveTab == "FAST_ATK")
 	paintTab(tabSeaBtn, tabSeaStroke, Settings.ActiveTab == "THE_SEA")
@@ -1234,19 +1081,15 @@ makeDraggable(QuickCamBox, function()
 	if syncCamUI then syncCamUI() end
 end, 5)
 
-local isMenuOpen = false
-local animBusy = false
-
+local isMenuOpen, animBusy = false, false
 local function setMenuVisible(open)
 	if animBusy or isMenuOpen == open then return end
 	animBusy = true
 	isMenuOpen = open
-
 	if open then
 		MainFrame.Visible = true
 		MainFrame.BackgroundTransparency = 0.75
 		mainScale.Scale = 0.78
-
 		TweenService:Create(mainScale, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
 		TweenService:Create(MainFrame, TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { BackgroundTransparency = 0 }):Play()
 		task.delay(0.36, function() animBusy = false end)
@@ -1274,7 +1117,6 @@ local function createPillSwitch(parent, initialState, onToggle)
 	pill.ZIndex = 4
 	pill.Parent = parent
 	addGoldFrame(pill, 1.2, 999, 0.25)
-
 	local knob = Instance.new("Frame")
 	knob.Size = UDim2.new(0, 18, 0, 18)
 	knob.Position = UDim2.new(0, 3, 0.5, -9)
@@ -1282,7 +1124,6 @@ local function createPillSwitch(parent, initialState, onToggle)
 	knob.ZIndex = 5
 	knob.Parent = pill
 	Instance.new("UICorner", knob).CornerRadius = UDim.new(1, 0)
-
 	local state = initialState or false
 	local function paintPill(v)
 		state = v
@@ -1292,7 +1133,6 @@ local function createPillSwitch(parent, initialState, onToggle)
 		TweenService:Create(knob, TweenInfo.new(0.2, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Position = targetPos }):Play()
 	end
 	paintPill(state)
-
 	pill.MouseButton1Click:Connect(function()
 		state = not state
 		paintPill(state)
@@ -1308,7 +1148,6 @@ local function createToggleRow(parent, key, defaultVal, initialState, hasInput, 
 	row.ZIndex = 3
 	row.Parent = parent
 	addGoldFrame(row, 1.3, 8, 0.25)
-
 	local inputOffset = hasInput and -142 or -76
 	local btn = Instance.new("TextButton")
 	btn.Size = UDim2.new(1, inputOffset, 1, 0)
@@ -1319,7 +1158,6 @@ local function createToggleRow(parent, key, defaultVal, initialState, hasInput, 
 	btn.TextSize = 12
 	btn.ZIndex = 4
 	btn.Parent = row
-
 	local box = nil
 	if hasInput then
 		box = Instance.new("TextBox")
@@ -1333,20 +1171,17 @@ local function createToggleRow(parent, key, defaultVal, initialState, hasInput, 
 		box.ZIndex = 4
 		box.Parent = row
 		addGoldFrame(box, 1, 6, 0.45)
-
 		box.FocusLost:Connect(function()
 			local num = tonumber(box.Text)
 			if num and onInput then onInput(num) end
 		end)
 	end
-
 	local state = initialState or false
 	local paintPill = createPillSwitch(row, state, function(v)
 		state = v
 		onToggle(v)
 		for _, fn in ipairs(refreshUIList) do fn() end
 	end)
-
 	local hovering = false
 	local function paint()
 		if getter then state = getter() end
@@ -1364,17 +1199,14 @@ local function createToggleRow(parent, key, defaultVal, initialState, hasInput, 
 		paintPill(state)
 		if box then box.Font = getFont() end
 	end
-
 	btn.MouseEnter:Connect(function() hovering = true; paint() end)
 	btn.MouseLeave:Connect(function() hovering = false; paint() end)
-
 	btn.MouseButton1Click:Connect(function()
 		state = not state
 		onToggle(state)
 		paint()
 		pulse(row, UDim2.new(1, -4, 0, 40), UDim2.new(1, -4, 0, 44), 0.18)
 	end)
-
 	paint()
 	table.insert(refreshUIList, paint)
 	return paint, box
@@ -1386,12 +1218,10 @@ local function createPresetRow(parent, presets, getter, onSelect)
 	row.BackgroundTransparency = 1
 	row.ZIndex = 3
 	row.Parent = parent
-
 	local buttons = {}
 	local count = #presets
 	local gap = 6
 	local totalGap = gap * (count - 1)
-
 	for i, val in ipairs(presets) do
 		local b = Instance.new("TextButton")
 		b.Size = UDim2.new(1 / count, -totalGap / count, 1, 0)
@@ -1404,9 +1234,7 @@ local function createPresetRow(parent, presets, getter, onSelect)
 		b.ZIndex = 4
 		b.Parent = row
 		local st = addGoldFrame(b, 1, 7, 0.45)
-
 		table.insert(buttons, { btn = b, stroke = st, value = val })
-
 		b.MouseEnter:Connect(function()
 			if getter() ~= val then
 				TweenService:Create(b, TweenInfo.new(0.12), { BackgroundColor3 = PALETTE.CardHover }):Play()
@@ -1419,13 +1247,11 @@ local function createPresetRow(parent, presets, getter, onSelect)
 				TweenService:Create(st, TweenInfo.new(0.12), { Transparency = 0.45 }):Play()
 			end
 		end)
-
 		b.MouseButton1Click:Connect(function()
 			onSelect(val)
 			pulse(b, b.Size, UDim2.new(b.Size.X.Scale, b.Size.X.Offset, 0, 34), 0.16)
 		end)
 	end
-
 	local function paintPresets()
 		local cur = getter()
 		for _, item in ipairs(buttons) do
@@ -1436,7 +1262,6 @@ local function createPresetRow(parent, presets, getter, onSelect)
 			item.stroke.Transparency = active and 0.15 or 0.55
 		end
 	end
-
 	paintPresets()
 	table.insert(refreshUIList, paintPresets)
 	return paintPresets
@@ -1449,7 +1274,6 @@ local function makeStepper(parent, labelText, onMinus, onPlus)
 	row.ZIndex = 3
 	row.Parent = parent
 	addGoldFrame(row, 1.1, 8, 0.35)
-
 	local lbl = Instance.new("TextLabel")
 	lbl.Size = UDim2.new(1, -96, 1, 0)
 	lbl.Position = UDim2.new(0, 10, 0, 0)
@@ -1461,7 +1285,6 @@ local function makeStepper(parent, labelText, onMinus, onPlus)
 	lbl.TextXAlignment = Enum.TextXAlignment.Left
 	lbl.ZIndex = 4
 	lbl.Parent = row
-
 	local function smallBtn(txt, xOff)
 		local b = Instance.new("TextButton")
 		b.Size = UDim2.new(0, 36, 0, 26)
@@ -1474,7 +1297,6 @@ local function makeStepper(parent, labelText, onMinus, onPlus)
 		b.ZIndex = 4
 		b.Parent = row
 		addGoldFrame(b, 1, 6, 0.35)
-
 		b.MouseEnter:Connect(function()
 			TweenService:Create(b, TweenInfo.new(0.1), { BackgroundColor3 = Color3.fromRGB(120, 26, 34) }):Play()
 		end)
@@ -1483,7 +1305,6 @@ local function makeStepper(parent, labelText, onMinus, onPlus)
 		end)
 		return b
 	end
-
 	local minus = smallBtn("-", -82)
 	local plus = smallBtn("+", -42)
 	minus.MouseButton1Click:Connect(onMinus)
@@ -1496,7 +1317,6 @@ local function restoreSpeed()
 	local hum = char and char:FindFirstChildOfClass("Humanoid")
 	if hum then hum.WalkSpeed = 16 end
 end
-
 local function restoreJump()
 	local char = LocalPlayer.Character
 	local hum = char and char:FindFirstChildOfClass("Humanoid")
@@ -1516,7 +1336,6 @@ local function syncSpeedValue(val)
 	if paintSpeedRow then paintSpeedRow() end
 	if paintSpeedPresets then paintSpeedPresets() end
 end
-
 local function syncJumpValue(val)
 	Settings.JumpValue = val
 	if jumpBox then jumpBox.Text = tostring(val) end
@@ -1530,11 +1349,8 @@ paintSpeedRow, speedBox = createToggleRow(mainPage, "Speed", Settings.SpeedValue
 		if not v then restoreSpeed() end
 	end,
 	function(n)
-		if ALLOWED_SPEEDS[n] then
-			syncSpeedValue(n)
-		elseif speedBox then
-			speedBox.Text = tostring(Settings.SpeedValue)
-		end
+		if ALLOWED_SPEEDS[n] then syncSpeedValue(n)
+		elseif speedBox then speedBox.Text = tostring(Settings.SpeedValue) end
 	end)
 
 paintSpeedPresets = createPresetRow(mainPage, SPEED_PRESETS,
@@ -1550,11 +1366,8 @@ paintJumpRow, jumpBox = createToggleRow(mainPage, "Jump", Settings.JumpValue, Se
 		if not v then restoreJump() end
 	end,
 	function(n)
-		if ALLOWED_JUMPS[n] then
-			syncJumpValue(n)
-		elseif jumpBox then
-			jumpBox.Text = tostring(Settings.JumpValue)
-		end
+		if ALLOWED_JUMPS[n] then syncJumpValue(n)
+		elseif jumpBox then jumpBox.Text = tostring(Settings.JumpValue) end
 	end)
 
 paintJumpPresets = createPresetRow(mainPage, JUMP_PRESETS,
@@ -1567,7 +1380,6 @@ paintJumpPresets = createPresetRow(mainPage, JUMP_PRESETS,
 createToggleRow(mainPage, "PlayerESP", nil, Settings.PlayerESP, false, function(v) Settings.PlayerESP = v; updatePlayerESP() end)
 createToggleRow(mainPage, "FruitESP", nil, Settings.FruitESP, false, function(v) setFruitESP(v) end)
 createToggleRow(mainPage, "WaterWalk", nil, Settings.WaterWalk, false, function(v) Settings.WaterWalk = v end)
-
 createToggleRow(mainPage, "AntiLag", nil, Settings.AntiLagUsed, false, function(v)
 	if v then applyAntiLag() else Settings.AntiLagUsed = false end
 end, nil, function() return Settings.AntiLagUsed end, function(label, state)
@@ -1623,4 +1435,5 @@ delayLbl = makeStepper(attackPage, string.format("⚔ Delay: %.2fs", Settings.At
 		delayLbl.Text = string.format("⚔ Delay: %.2fs", Settings.AttackDelay)
 	end,
 	function()
-		Setti
+		Settings.AttackDelay = math.min(0.50, tonumber(string.format("%.2f", Settings.AttackDelay + 0.02)))
+		delayLbl.Text = string.format("⚔ Delay: 
