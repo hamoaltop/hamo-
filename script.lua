@@ -39,7 +39,6 @@ local ICONS = {
 }
 
 local Settings = {
-	Lang = "EN",
 	SpeedEnabled = false,
 	SpeedValue = 100,
 	JumpEnabled = false,
@@ -70,10 +69,9 @@ local Settings = {
 	BoatSpeed = 120
 }
 
-local Texts = {
-	EN = {
+local function getText(key)
+	local dict = {
 		Title = "HAMO",
-		LangBtn = "AR",
 		AntiLag = "> EXEC: ANTI_LAG",
 		AntiLagDone = "[OK] ANTI_LAG_ACTIVE",
 		WaterWalk = "WATER_WALK",
@@ -91,39 +89,11 @@ local Texts = {
 		AutoFace = "AUTO_FACE_NPC",
 		BoatSpeed = "BOAT_SPEED",
 		QuickAimTitle = "AIMBOT",
-		AttackInfo = "⚔  Swords & Guns only  —  Fruits excluded",
+		AttackInfo = "Swords & Guns only  -  Fruits excluded",
 		On = "ON",
 		Off = "OFF"
-	},
-	AR = {
-		Title = "HAMO",
-		LangBtn = "EN",
-		AntiLag = "⚡ تقليل اللاج",
-		AntiLagDone = "✓ تم تقليل اللاج",
-		WaterWalk = "الوقوف على الماء",
-		Speed = "السرعة",
-		Jump = "القفز",
-		PlayerESP = "كشف اللاعبين",
-		FruitESP = "كشف الفواكه",
-		Aimbot = "ايم بوت",
-		TabMain = "PVP",
-		TabAttack = "فاست اتاك",
-		TabSea = "البحر",
-		FastAttack = "هجوم سريع",
-		MultiTarget = "استهداف متعدد",
-		AutoProximity = "تفعيل عند القرب",
-		AutoFace = "توجيه للـ NPC",
-		BoatSpeed = "سرعة القارب",
-		QuickAimTitle = "ايم بوت",
-		AttackInfo = "⚔  سيف ومسدس فقط  —  الفواكه مستثناة",
-		On = "مفعّل",
-		Off = "مقفول"
 	}
-}
-
-local function getText(key)
-	local dict = Texts[Settings.Lang] or Texts.EN
-	return dict[key] or Texts.EN[key]
+	return dict[key] or key
 end
 
 local function getIcon(key)
@@ -131,7 +101,7 @@ local function getIcon(key)
 end
 
 local function getFont()
-	return (Settings.Lang == "AR") and Enum.Font.GothamBold or Enum.Font.Code
+	return Enum.Font.Code
 end
 
 local parentGui = (gethui and gethui()) or LocalPlayer:WaitForChild("PlayerGui")
@@ -257,7 +227,7 @@ local function isFruitTool(tool)
 	return false
 end
 
--- تجاهل الحلفاء (نفس الـ Crew أو نفس الـ Team غير الفصائل)
+-- Skip allies (same crew / team / ally attribute)
 local function isAlly(plr)
 	if plr == LocalPlayer then return true end
 	local ok, res = pcall(function()
@@ -643,9 +613,7 @@ local function updatePlayerESP()
 					lbl.Font = getFont()
 					lbl.TextColor3 = getTeamColor(plr)
 					local dist = getDistance(body.Position)
-					lbl.Text = (Settings.Lang == "AR")
-						and string.format("👁 %s [%dم]", plr.Name, dist)
-						or string.format("👁 >[ %s | %dm ]", plr.Name, dist)
+					lbl.Text = string.format("👁 >[ %s | %dm ]", plr.Name, dist)
 				end
 			elseif body and body:FindFirstChild("HamoPlayerESP") then
 				body.HamoPlayerESP:Destroy()
@@ -901,7 +869,7 @@ ScreenGui.ResetOnSpawn = false
 ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 ScreenGui.Parent = parentGui
 
--- ==== دائرة صغيرة على العدو بدل الخط ====
+-- ==== Small target circle on enemy (replaces line) ====
 local TargetCircle = Instance.new("Frame")
 TargetCircle.Name = "HamoTargetCircle"
 TargetCircle.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -975,7 +943,7 @@ ToggleLabel.TextStrokeColor3 = PALETTE.Cyan
 ToggleLabel.Visible = (ICON_ASSET_ID == "rbxassetid://0")
 ToggleLabel.Parent = ToggleSquare
 
--- ==== قائمة أصغر ====
+-- ==== Smaller menu ====
 local MainFrame = Instance.new("Frame")
 MainFrame.Name = "MainFrame"
 MainFrame.Size = UDim2.new(0, 340, 0, 410)
@@ -1029,8 +997,8 @@ LangBtn.Position = UDim2.new(1, -68, 0.5, -16)
 LangBtn.BackgroundColor3 = PALETTE.CyanDim
 LangBtn.TextColor3 = PALETTE.Cyan
 LangBtn.Font = Enum.Font.GothamBold
-LangBtn.TextSize = 12
-LangBtn.Text = getText("LangBtn")
+LangBtn.TextSize = 11
+LangBtn.Text = "FONT"
 LangBtn.ZIndex = 3
 LangBtn.Parent = Header
 addGoldFrame(LangBtn, 1.2, 7, 0.25)
@@ -1627,4 +1595,18 @@ atkInfo.Font = Enum.Font.Code
 atkInfo.TextSize = 11
 atkInfo.TextXAlignment = Enum.TextXAlignment.Center
 atkInfo.ZIndex = 3
-atkInfo.Parent
+atkInfo.Parent = attackPage
+table.insert(refreshUIList, function()
+	atkInfo.Text = getText("AttackInfo")
+end)
+
+createToggleRow(attackPage, "FastAttack", nil, Settings.FastAttack, false, function(v) Settings.FastAttack = v end)
+createToggleRow(attackPage, "MultiTarget", nil, Settings.MultiTarget, false, function(v) Settings.MultiTarget = v end)
+createToggleRow(attackPage, "AutoProximity", nil, Settings.AutoProximity, false, function(v) Settings.AutoProximity = v end)
+createToggleRow(attackPage, "AutoFace", nil, Settings.AutoFace, false, function(v) Settings.AutoFace = v end)
+
+local delayLbl
+delayLbl = makeStepper(attackPage, string.format("⚔ Delay: %.2fs", Settings.AttackDelay),
+	function()
+		Settings.AttackDelay = math.max(0.02, tonumber(string.format("%.2f", Settings.AttackDelay - 0.02)))
+		delayLbl.Text = string.format("⚔ Delay: %.2fs", Settings.Attack
