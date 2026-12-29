@@ -91,24 +91,6 @@ local function main()
 	waterPart.Position = Vector3.new(0, -500, 0)
 	waterPart.Parent = Workspace
 
-	RunService.Heartbeat:Connect(function()
-		Camera = Workspace.CurrentCamera
-		local char = LocalPlayer.Character
-		local root = char and char:FindFirstChild("HumanoidRootPart")
-		if not Settings.WaterWalk or not root then
-			waterPart.CanCollide = false
-			waterPart.Position = Vector3.new(0, -500, 0)
-			return
-		end
-		if root.Position.Y > WATER_Y + 0.5 then
-			waterPart.CanCollide = true
-			waterPart.Position = Vector3.new(root.Position.X, WATER_Y - WATER_T / 2, root.Position.Z)
-		else
-			waterPart.CanCollide = false
-			waterPart.Position = Vector3.new(0, -500, 0)
-		end
-	end)
-
 	local function getBodyPart(character)
 		if not character then return nil end
 		return character:FindFirstChild("UpperTorso")
@@ -158,50 +140,11 @@ local function main()
 		return closest
 	end
 
-	local lastScan = 0
 	local rayParams = RaycastParams.new()
 	pcall(function() rayParams.FilterType = Enum.RaycastFilterType.Exclude end)
 	pcall(function()
 		if rayParams.FilterType ~= Enum.RaycastFilterType.Exclude then
 			rayParams.FilterType = Enum.RaycastFilterType.Blacklist
-		end
-	end)
-
-	RunService.RenderStepped:Connect(function()
-		local char = LocalPlayer.Character
-		local hum = char and char:FindFirstChildOfClass("Humanoid")
-		local root = char and char:FindFirstChild("HumanoidRootPart")
-		Camera = Workspace.CurrentCamera
-		if hum and root then
-			if Settings.SpeedEnabled then
-				local desired = ALLOWED_SPEEDS[Settings.SpeedValue] and Settings.SpeedValue or 100
-				rayParams.FilterDescendantsInstances = { char, waterPart }
-				local dir = hum.MoveDirection
-				local blocked = false
-				if dir.Magnitude > 0.05 then
-					local hit = Workspace:Raycast(root.Position, dir.Unit * 2.5, rayParams)
-					if hit and hit.Distance < 1.9 then blocked = true end
-				end
-				if blocked then
-					hum.WalkSpeed = 16
-					local v = root.AssemblyLinearVelocity
-					root.AssemblyLinearVelocity = Vector3.new(0, v.Y, 0)
-				else
-					hum.WalkSpeed = desired
-				end
-			end
-			if Settings.JumpEnabled then
-				local jmp = ALLOWED_JUMPS[Settings.JumpValue] and Settings.JumpValue or 100
-				hum.UseJumpPower = true
-				hum.JumpPower = jmp
-			end
-		end
-		if os.clock() - lastScan > 0.08 then
-			lastScan = os.clock()
-			currentTargetPart = getClosestTarget()
-		end
-		if currentTargetPart and not currentTargetPart.Parent then
-			currentTargetPart = nil
 		end
 	end)
 
@@ -367,39 +310,37 @@ local function main()
 		end
 	end
 
-	RunService.Heartbeat:Connect(function()
-		local char = LocalPlayer.Character
-		local root = char and char:FindFirstChild("HumanoidRootPart")
-		local hum = char and char:FindFirstChildOfClass("Humanoid")
-		if not char or not root or not hum or hum.Health <= 0 then return end
-		pcall(updateBoat, char)
-		local tool = char:FindFirstChildOfClass("Tool")
-		if not tool then return end
-		if isFruitTool(tool) then return end
-		local targets = getTargets(root.Position)
-		if not ((Settings.FastAttack or Settings.AutoProximity) and #targets > 0) then return end
-		local now = os.clock()
-		if now - lastAttack >= Settings.AttackDelay then
-			lastAttack = now
-			pcall(doAttack, targets, tool)
-		end
-	end)
-
 	local function applyAntiLag()
 		if Settings.AntiLagUsed then return end
 		Settings.AntiLagUsed = true
 		Lighting.GlobalShadows = false
 		Lighting.FogEnd = 9e9
-		for _, v in ipairs(Workspace:GetDescendants()) do
-			if v:IsA("BasePart") then
-				v.Material = Enum.Material.SmoothPlastic
-				v.Reflectance = 0
-			elseif v:IsA("Decal") or v:IsA("Texture") then
-				v.Transparency = 1
-			elseif v:IsA("ParticleEmitter") or v:IsA("Trail") then
-				v.Enabled = false
+		task.spawn(function()
+			local queue = { Workspace }
+			local idx = 1
+			local processed = 0
+			while idx <= #queue do
+				local cur = queue[idx]
+				idx = idx + 1
+				if cur ~= Workspace then
+					if cur:IsA("BasePart") then
+						cur.Material = Enum.Material.SmoothPlastic
+						cur.Reflectance = 0
+					elseif cur:IsA("Decal") or cur:IsA("Texture") then
+						cur.Transparency = 1
+					elseif cur:IsA("ParticleEmitter") or cur:IsA("Trail") then
+						cur.Enabled = false
+					end
+				end
+				if cur == Workspace or cur:IsA("Model") or cur:IsA("Folder") or cur:IsA("Tool") or cur:IsA("BasePart") then
+					for _, ch in ipairs(cur:GetChildren()) do
+						queue[#queue + 1] = ch
+					end
+				end
+				processed = processed + 1
+				if processed % 400 == 0 then task.wait() end
 			end
-		end
+		end)
 	end
 
 	local function getDistance(pos)
@@ -443,7 +384,7 @@ local function main()
 					local lbl = bill:FindFirstChild("Label")
 					if lbl then
 						lbl.Font = getFont()
-						lbl.TextColor3 = Color3.fromRGB(255, 70, 90)
+						lbl.TextColor3 = PALETTE.Cyan
 						lbl.Text = string.format("👁 [ %s | %dm ]", plr.Name, getDistance(body.Position))
 					end
 				elseif body and body:FindFirstChild("HamoESP") then
@@ -528,7 +469,7 @@ local function main()
 			lbl.Name = "Label"
 			lbl.Size = UDim2.new(1, 0, 1, 0)
 			lbl.BackgroundTransparency = 1
-			lbl.TextColor3 = Color3.fromRGB(255, 90, 100)
+			lbl.TextColor3 = PALETTE.Cyan
 			lbl.TextStrokeTransparency = 0.2
 			lbl.TextSize = 15
 			lbl.Parent = bill
@@ -540,19 +481,27 @@ local function main()
 	end
 	local function scanFruits()
 		if not Settings.FruitESP then return end
-		local alive = {}
-		for _, obj in ipairs(Workspace:GetDescendants()) do
-			if obj:IsA("Tool") or obj:IsA("Model") then
-				local c, a, n = getFruitEntry(obj)
-				if c and a and n then alive[c] = true; attachFruit(c, a, n) end
+		task.spawn(function()
+			local queue = { Workspace }
+			local idx = 1
+			local processed = 0
+			while idx <= #queue do
+				if not Settings.FruitESP then break end
+				local cur = queue[idx]
+				idx = idx + 1
+				if cur ~= Workspace and (cur:IsA("Tool") or cur:IsA("Model")) then
+					local c, a, n = getFruitEntry(cur)
+					if c and a and n then attachFruit(c, a, n) end
+				end
+				if cur == Workspace or cur:IsA("Model") or cur:IsA("Folder") or cur:IsA("Tool") then
+					for _, ch in ipairs(cur:GetChildren()) do
+						queue[#queue + 1] = ch
+					end
+				end
+				processed = processed + 1
+				if processed % 400 == 0 then task.wait() end
 			end
-		end
-		for k, b in pairs(fruitTags) do
-			if not alive[k] then
-				if b and b.Parent then b:Destroy() end
-				fruitTags[k] = nil
-			end
-		end
+		end)
 	end
 	local function setFruitESP(on)
 		Settings.FruitESP = on
@@ -579,7 +528,7 @@ local function main()
 	end
 
 	task.spawn(function()
-		while task.wait(1.5) do
+		while task.wait(2) do
 			if Settings.PlayerESP then updatePlayerESP() end
 		end
 	end)
@@ -588,7 +537,7 @@ local function main()
 		if b and b:FindFirstChild("HamoESP") then b.HamoESP:Destroy() end
 	end)
 
-	-- Theme red/black
+	-- Theme
 	local PALETTE = {
 		VoidBg=Color3.fromRGB(7,6,7), CardBg=Color3.fromRGB(17,12,13),
 		CardHover=Color3.fromRGB(26,15,16), CardActive=Color3.fromRGB(40,14,16),
@@ -628,7 +577,7 @@ local function main()
 		})
 		g.Rotation = 90
 		g.Parent = s
-		table.insert(themeTargets, {s=s, g=g})
+		themeTargets[#themeTargets + 1] = {s=s, g=g}
 		return s
 	end
 	local function pulse(inst, baseSize, peak, dur)
@@ -645,6 +594,7 @@ local function main()
 	ScreenGui.Name = "HamoHubGui"
 	ScreenGui.ResetOnSpawn = false
 	ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	ScreenGui.IgnoreGuiInset = true
 	ScreenGui.Parent = parentGui
 
 	-- Boot
@@ -660,11 +610,11 @@ local function main()
 	boot.Parent = ScreenGui
 	task.delay(3, function() if boot and boot.Parent then boot:Destroy() end end)
 
-	-- Small yellow circle on enemy
+	-- Target circle (small, thin, theme colored)
 	local TargetCircle = Instance.new("Frame")
 	TargetCircle.Name = "HamoTargetCircle"
 	TargetCircle.AnchorPoint = Vector2.new(0.5, 0.5)
-	TargetCircle.Size = UDim2.new(0, 24, 0, 24)
+	TargetCircle.Size = UDim2.new(0, 20, 0, 20)
 	TargetCircle.BackgroundTransparency = 1
 	TargetCircle.BorderSizePixel = 0
 	TargetCircle.Visible = false
@@ -673,30 +623,16 @@ local function main()
 	TargetCircle.Parent = ScreenGui
 	Instance.new("UICorner", TargetCircle).CornerRadius = UDim.new(1, 0)
 	local circleStroke = Instance.new("UIStroke")
-	circleStroke.Color = Color3.fromRGB(255, 255, 0)
-	circleStroke.Thickness = 1.8
-	circleStroke.Transparency = 0
+	circleStroke.Color = PALETTE.Cyan
+	circleStroke.Thickness = 1.4
+	circleStroke.Transparency = 0.05
 	circleStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	circleStroke.Parent = TargetCircle
 
-	RunService.RenderStepped:Connect(function()
-		if not isAimActive() or not currentTargetPart or not currentTargetPart.Parent then
-			TargetCircle.Visible = false
-			return
-		end
-		local cam = Workspace.CurrentCamera
-		if not cam then TargetCircle.Visible = false; return end
-		local tv, ton = cam:WorldToViewportPoint(currentTargetPart.Position)
-		if not ton then TargetCircle.Visible = false; return end
-		TargetCircle.Visible = true
-		TargetCircle.Position = UDim2.new(0, tv.X, 0, tv.Y)
-	end)
-
-	-- Icon
 	local ToggleSquare = Instance.new("ImageButton")
 	ToggleSquare.Name = "HamoIcon"
-	ToggleSquare.Size = UDim2.new(0, 58, 0, 58)
-	ToggleSquare.Position = UDim2.new(0, 14, 0.34, 0)
+	ToggleSquare.Size = UDim2.new(0, 56, 0, 56)
+	ToggleSquare.Position = UDim2.new(0, 14, 0.32, 0)
 	ToggleSquare.BackgroundColor3 = PALETTE.VoidBg
 	ToggleSquare.Image = ICON_ASSET_ID
 	ToggleSquare.ImageTransparency = (ICON_ASSET_ID == "rbxassetid://0") and 1 or 0
@@ -712,11 +648,10 @@ local function main()
 	ToggleLabel.TextColor3 = PALETTE.GoldBright
 	ToggleLabel.Font = Enum.Font.GothamBlack
 	ToggleLabel.TextSize = 12
-	ToggleLabel.Text = "hamo👻"
+	ToggleLabel.Text = "hamo"
 	ToggleLabel.Visible = (ICON_ASSET_ID == "rbxassetid://0")
 	ToggleLabel.Parent = ToggleSquare
 
-	-- Smaller MainFrame
 	local MainFrame = Instance.new("Frame")
 	MainFrame.Name = "MainFrame"
 	MainFrame.Size = UDim2.new(0, 316, 0, 392)
@@ -807,32 +742,13 @@ local function main()
 
 	local sliderKnob = nil
 	local qTitle = nil
-
-	local function applyTheme(t)
-		PALETTE.Gold = t.base
-		PALETTE.GoldBright = t.bright
-		for _, x in ipairs(themeTargets) do
-			if x.s and x.s.Parent then
-				x.s.Color = t.base
-				if x.g and x.g.Parent then
-					x.g.Color = ColorSequence.new({
-						ColorSequenceKeypoint.new(0, t.bright),
-						ColorSequenceKeypoint.new(0.5, t.base),
-						ColorSequenceKeypoint.new(1, t.dark),
-					})
-				end
-			end
-		end
-		accentGrad.Color = ColorSequence.new({
-			ColorSequenceKeypoint.new(0, t.base),
-			ColorSequenceKeypoint.new(0.5, PALETTE.Cyan),
-			ColorSequenceKeypoint.new(1, t.base),
-		})
-		Title.TextColor3 = t.bright
-		ToggleLabel.TextColor3 = t.bright
-		if qTitle and qTitle.Parent then qTitle.TextColor3 = t.bright end
-		if sliderKnob and sliderKnob.Parent then sliderKnob.BackgroundColor3 = t.bright end
-	end
+	local qState = nil
+	local qStroke = nil
+	local meterFill = nil
+	local boatBox = nil
+	local atkInfo = nil
+	local refreshUIList = {}
+	local refreshTabs, refreshQuick, applyTheme
 
 	local dots = {}
 	for i, t in ipairs(THEMES) do
@@ -850,9 +766,9 @@ local function main()
 		st.Thickness = (i == 1) and 1.6 or 1.1
 		st.Transparency = (i == 1) and 0 or 0.5
 		st.Parent = d
-		table.insert(dots, {d=d, st=st, t=t})
+		dots[#dots + 1] = {d=d, st=st, t=t}
 		d.MouseButton1Click:Connect(function()
-			applyTheme(t)
+			if applyTheme then applyTheme(t) end
 			pulse(d, UDim2.new(0,14,0,14), UDim2.new(0,20,0,20), 0.18)
 			for _, o in ipairs(dots) do
 				o.st.Transparency = (o.t == t) and 0 or 0.5
@@ -908,7 +824,7 @@ local function main()
 	local attackPage = makePage()
 	local seaPage = makePage()
 
-	local function refreshTabs()
+	refreshTabs = function()
 		mainPage.Visible = (Settings.ActiveTab == "PVP")
 		attackPage.Visible = (Settings.ActiveTab == "FAST")
 		seaPage.Visible = (Settings.ActiveTab == "SEA")
@@ -939,7 +855,7 @@ local function main()
 	QuickBox.ZIndex = 30
 	QuickBox.Active = true
 	QuickBox.Parent = ScreenGui
-	local qStroke = addFrame(QuickBox, 1.5, 8, 0.15)
+	qStroke = addFrame(QuickBox, 1.5, 8, 0.15)
 
 	qTitle = Instance.new("TextLabel")
 	qTitle.Size = UDim2.new(1, -6, 0, 18)
@@ -950,7 +866,7 @@ local function main()
 	qTitle.ZIndex = 31
 	qTitle.Parent = QuickBox
 
-	local qState = Instance.new("TextLabel")
+	qState = Instance.new("TextLabel")
 	qState.Size = UDim2.new(1, -6, 0, 18)
 	qState.Position = UDim2.new(0, 3, 0, 24)
 	qState.BackgroundTransparency = 1
@@ -959,7 +875,7 @@ local function main()
 	qState.ZIndex = 31
 	qState.Parent = QuickBox
 
-	local function refreshQuick()
+	refreshQuick = function()
 		QuickBox.Visible = Settings.AimbotShowBox
 		qTitle.Font = getFont()
 		qTitle.Text = "🎯 AIMBOT"
@@ -970,7 +886,6 @@ local function main()
 		qStroke.Color = on and PALETTE.Cyan or Color3.fromRGB(255,75,105)
 	end
 
-	local refreshUIList = {}
 	local syncCamUI = nil
 
 	makeDraggable(QuickBox, function()
@@ -1085,7 +1000,7 @@ local function main()
 			btn.TextColor3 = state and PALETTE.Cyan or PALETTE.TextMain
 			row.BackgroundColor3 = state and PALETTE.CardActive or (hover and PALETTE.CardHover or PALETTE.CardBg)
 			paintPill(state)
-			if box then box.Font = getFont() end
+			if box then box.Font = getFont(); box.TextColor3 = PALETTE.Cyan end
 		end
 		btn.MouseEnter:Connect(function() hover = true; paint() end)
 		btn.MouseLeave:Connect(function() hover = false; paint() end)
@@ -1096,7 +1011,7 @@ local function main()
 			pulse(row, UDim2.new(1,-4,0,36), UDim2.new(1,-4,0,40), 0.18)
 		end)
 		paint()
-		table.insert(refreshUIList, paint)
+		refreshUIList[#refreshUIList + 1] = paint
 		return paint, box
 	end
 
@@ -1122,7 +1037,7 @@ local function main()
 			b.ZIndex = 4
 			b.Parent = row
 			local st = addFrame(b, 1, 6, 0.45)
-			table.insert(btns, {b=b, st=st, v=val})
+			btns[#btns + 1] = {b=b, st=st, v=val}
 			b.MouseButton1Click:Connect(function()
 				onSelect(val)
 				pulse(b, b.Size, UDim2.new(b.Size.X.Scale, b.Size.X.Offset, 0, 30), 0.16)
@@ -1139,7 +1054,7 @@ local function main()
 			end
 		end
 		paint()
-		table.insert(refreshUIList, paint)
+		refreshUIList[#refreshUIList + 1] = paint
 		return paint
 	end
 
@@ -1243,7 +1158,7 @@ local function main()
 	end
 
 	-- Fast attack page
-	local atkInfo = Instance.new("TextLabel")
+	atkInfo = Instance.new("TextLabel")
 	atkInfo.Size = UDim2.new(1, -4, 0, 20)
 	atkInfo.BackgroundTransparency = 1
 	atkInfo.Text = "⚔ Swords & Guns only — Fruits excluded"
@@ -1253,6 +1168,9 @@ local function main()
 	atkInfo.TextXAlignment = Enum.TextXAlignment.Center
 	atkInfo.ZIndex = 3
 	atkInfo.Parent = attackPage
+	refreshUIList[#refreshUIList + 1] = function()
+		atkInfo.TextColor3 = PALETTE.Cyan
+	end
 
 	createRow(attackPage, "⚔ FAST ATTACK", nil, Settings.FastAttack, false, function(v) Settings.FastAttack = v end)
 	createRow(attackPage, "🎯 MULTI TARGET", nil, Settings.MultiTarget, false, function(v) Settings.MultiTarget = v end)
@@ -1288,7 +1206,7 @@ local function main()
 	meterLbl.TextXAlignment = Enum.TextXAlignment.Left
 	meterLbl.ZIndex = 4
 	meterLbl.Parent = meter
-	local boatBox = Instance.new("TextBox")
+	boatBox = Instance.new("TextBox")
 	boatBox.Size = UDim2.new(0, 58, 0, 20)
 	boatBox.Position = UDim2.new(1, -64, 0, 5)
 	boatBox.BackgroundColor3 = PALETTE.VoidBg
@@ -1315,7 +1233,7 @@ local function main()
 	meterBg.ZIndex = 4
 	meterBg.Parent = hit
 	Instance.new("UICorner", meterBg).CornerRadius = UDim.new(1, 0)
-	local meterFill = Instance.new("Frame")
+	meterFill = Instance.new("Frame")
 	meterFill.Size = UDim2.new(Settings.BoatSpeed / MAX_BOAT_SPEED, 0, 1, 0)
 	meterFill.BackgroundColor3 = PALETTE.Cyan
 	meterFill.ZIndex = 5
@@ -1366,17 +1284,177 @@ local function main()
 		end
 	end)
 
+	-- Theme apply (updates everything)
+	applyTheme = function(t)
+		PALETTE.Gold = t.base
+		PALETTE.GoldBright = t.bright
+		PALETTE.GoldDark = t.dark
+		PALETTE.Cyan = t.bright
+		PALETTE.CyanDim = t.dark
+		for _, x in ipairs(themeTargets) do
+			if x.s and x.s.Parent then
+				x.s.Color = t.base
+				if x.g and x.g.Parent then
+					x.g.Color = ColorSequence.new({
+						ColorSequenceKeypoint.new(0, t.bright),
+						ColorSequenceKeypoint.new(0.5, t.base),
+						ColorSequenceKeypoint.new(1, t.dark),
+					})
+				end
+			end
+		end
+		accentGrad.Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, t.base),
+			ColorSequenceKeypoint.new(0.5, t.bright),
+			ColorSequenceKeypoint.new(1, t.base),
+		})
+		Title.TextColor3 = t.bright
+		ToggleLabel.TextColor3 = t.bright
+		if qTitle and qTitle.Parent then qTitle.TextColor3 = t.bright end
+		if sliderKnob and sliderKnob.Parent then sliderKnob.BackgroundColor3 = t.bright end
+		if meterFill and meterFill.Parent then meterFill.BackgroundColor3 = t.bright end
+		if boatBox and boatBox.Parent then boatBox.TextColor3 = t.bright end
+		if atkInfo and atkInfo.Parent then atkInfo.TextColor3 = t.bright end
+		if circleStroke and circleStroke.Parent then circleStroke.Color = t.bright end
+		if refreshTabs then refreshTabs() end
+		if refreshQuick then refreshQuick() end
+		for _, fn in ipairs(refreshUIList) do fn() end
+		if Settings.PlayerESP then updatePlayerESP() end
+		for _, bill in pairs(fruitTags) do
+			if bill and bill.Parent then
+				local lbl = bill:FindFirstChild("Label")
+				if lbl then lbl.TextColor3 = t.bright end
+			end
+		end
+	end
+
+	-- Combined update loop (lag-friendly)
+	local lastScan, lastRay, lastWater, lastAtkScan, lastBoat = 0, 0, 0, 0, 0
+	local blocked = false
+	local waterActive = true
+	local cachedTargets = {}
+
+	RunService.RenderStepped:Connect(function()
+		local char = LocalPlayer.Character
+		local hum = char and char:FindFirstChildOfClass("Humanoid")
+		local root = char and char:FindFirstChild("HumanoidRootPart")
+		Camera = Workspace.CurrentCamera
+		local now = os.clock()
+
+		-- Water walk throttled
+		if now - lastWater > 0.05 then
+			lastWater = now
+			if Settings.WaterWalk and root then
+				waterActive = true
+				if root.Position.Y > WATER_Y + 0.5 then
+					waterPart.CanCollide = true
+					waterPart.Position = Vector3.new(root.Position.X, WATER_Y - WATER_T / 2, root.Position.Z)
+				else
+					waterPart.CanCollide = false
+					waterPart.Position = Vector3.new(0, -500, 0)
+				end
+			elseif waterActive then
+				waterActive = false
+				waterPart.CanCollide = false
+				waterPart.Position = Vector3.new(0, -500, 0)
+			end
+		end
+
+		-- Speed + Jump
+		if hum and root then
+			if Settings.SpeedEnabled then
+				local desired = ALLOWED_SPEEDS[Settings.SpeedValue] and Settings.SpeedValue or 100
+				if now - lastRay > 0.05 then
+					lastRay = now
+					rayParams.FilterDescendantsInstances = { char, waterPart }
+					local dir = hum.MoveDirection
+					blocked = false
+					if dir.Magnitude > 0.05 then
+						local hit = Workspace:Raycast(root.Position, dir.Unit * 2.5, rayParams)
+						if hit and hit.Distance < 1.9 then blocked = true end
+					end
+				end
+				if blocked then
+					hum.WalkSpeed = 16
+					local v = root.AssemblyLinearVelocity
+					root.AssemblyLinearVelocity = Vector3.new(0, v.Y, 0)
+				else
+					hum.WalkSpeed = desired
+				end
+			end
+			if Settings.JumpEnabled then
+				local jmp = ALLOWED_JUMPS[Settings.JumpValue] and Settings.JumpValue or 100
+				hum.UseJumpPower = true
+				hum.JumpPower = jmp
+			end
+		end
+
+		-- Target scan throttled
+		if now - lastScan > 0.15 then
+			lastScan = now
+			currentTargetPart = getClosestTarget()
+		end
+		if currentTargetPart and not currentTargetPart.Parent then
+			currentTargetPart = nil
+		end
+
+		-- Target circle
+		if not isAimActive() or not currentTargetPart or not currentTargetPart.Parent then
+			if TargetCircle.Visible then TargetCircle.Visible = false end
+		else
+			local cam = Workspace.CurrentCamera
+			if cam then
+				local tv, ton = cam:WorldToViewportPoint(currentTargetPart.Position)
+				if ton then
+					TargetCircle.Visible = true
+					TargetCircle.Position = UDim2.new(0, tv.X, 0, tv.Y)
+				else
+					TargetCircle.Visible = false
+				end
+			else
+				TargetCircle.Visible = false
+			end
+		end
+	end)
+
+	RunService.Heartbeat:Connect(function()
+		local char = LocalPlayer.Character
+		local root = char and char:FindFirstChild("HumanoidRootPart")
+		local hum = char and char:FindFirstChildOfClass("Humanoid")
+		if not char or not root or not hum or hum.Health <= 0 then return end
+		local now = os.clock()
+
+		if now - lastBoat > 0.08 then
+			lastBoat = now
+			pcall(updateBoat, char)
+		end
+
+		local tool = char:FindFirstChildOfClass("Tool")
+		if not tool then return end
+		if isFruitTool(tool) then return end
+
+		if now - lastAtkScan > 0.08 then
+			lastAtkScan = now
+			cachedTargets = getTargets(root.Position)
+		end
+		if not ((Settings.FastAttack or Settings.AutoProximity) and #cachedTargets > 0) then return end
+		if now - lastAttack >= Settings.AttackDelay then
+			lastAttack = now
+			pcall(doAttack, cachedTargets, tool)
+		end
+	end)
+
 	LangBtn.MouseButton1Click:Connect(function()
 		Settings.FontBold = not Settings.FontBold
 		Title.Font = getFont()
-		refreshTabs()
+		if refreshTabs then refreshTabs() end
 		for _, fn in ipairs(refreshUIList) do fn() end
-		refreshQuick()
+		if refreshQuick then refreshQuick() end
 		if Settings.PlayerESP then updatePlayerESP() end
 	end)
 
-	refreshTabs()
-	refreshQuick()
+	if refreshTabs then refreshTabs() end
+	if refreshQuick then refreshQuick() end
 	setMenuVisible(true)
 end
 
