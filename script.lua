@@ -184,23 +184,22 @@ local function main()
 		return best
 	end
 
+	-- ZEZ-style silent aim (all non-noise remotes, skip BoatSnapshot)
 	pcall(function()
-		local function attackRemote(name)
-			local n = string.lower(name)
-			return string.find(n, "attack", 1, true)
-				or string.find(n, "hit", 1, true)
-				or string.find(n, "swing", 1, true)
-				or string.find(n, "shoot", 1, true)
-		end
 		if hookmetamethod and getnamecallmethod then
 			local old
 			old = hookmetamethod(game, "__namecall", function(self, ...)
 				local m = getnamecallmethod()
 				if aimActive() and S.Silent and targetPart and targetPart.Parent
-					and (m == "FireServer" or m == "InvokeServer")
-					and attackRemote(self.Name) then
-					local args = { ... }
-					if type(args[1]) ~= "string" then
+					and (m == "FireServer" or m == "InvokeServer") then
+					local n = self.Name
+					if not (string.find(n, "Analytics", 1, true)
+						or string.find(n, "HumanoidActivity", 1, true)
+						or string.find(n, "Ping", 1, true)
+						or string.find(n, "Telemetry", 1, true)
+						or n == "Location"
+						or string.find(n, "BoatSnapshot", 1, true)) then
+						local args = { ... }
 						local tp = targetPart.Position
 						local cam = Workspace.CurrentCamera
 						local mod = false
