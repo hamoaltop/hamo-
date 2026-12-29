@@ -24,7 +24,7 @@ local function main()
 		JumpEnabled = false, JumpValue = 100, WaterWalk = true,
 		PlayerESP = false, FruitESP = false, AimbotShowBox = false,
 		AimbotEnabled = false, MaxAimDist = 800, AntiLagUsed = false,
-		ActiveTab = "PVP", SilentAim = true, TeamCheck = true,
+		ActiveTab = "PVP", SilentAim = true, TeamCheck = false,
 		TargetPart = "Head", FastAttack = false, AutoProximity = true,
 		MultiTarget = true, AutoFace = false, AttackDelay = 0.06,
 		AttackRange = 75, MaxTargets = 12, BoatSpeedEnabled = false,
@@ -129,43 +129,6 @@ local function main()
 		return string.find(string.lower(tool.Name or ""), "fruit", 1, true) ~= nil
 	end
 
-	-- Ally check (skip teammates / crew / allied players)
-	local function isAlly(plr)
-		if plr == LocalPlayer then return true end
-		local ok, res = pcall(function()
-			if LocalPlayer.Team ~= nil and plr.Team ~= nil and plr.Team == LocalPlayer.Team then
-				return true
-			end
-			local boolAttrs = { "Ally", "IsAlly", "Allied" }
-			for _, a in ipairs(boolAttrs) do
-				if plr:GetAttribute(a) == true or LocalPlayer:GetAttribute(a) == true then
-					return true
-				end
-			end
-			local strAttrs = { "Crew", "Guild", "Faction", "Clan", "Group", "TeamName", "AllyTeam" }
-			for _, a in ipairs(strAttrs) do
-				local la = LocalPlayer:GetAttribute(a)
-				local pa = plr:GetAttribute(a)
-				if la ~= nil and pa ~= nil and la == pa then
-					return true
-				end
-			end
-			local lists = { "AllyList", "Allies", "AlliedPlayers" }
-			for _, a in ipairs(lists) do
-				local list = LocalPlayer:GetAttribute(a)
-				if type(list) == "table" then
-					for _, v in pairs(list) do
-						if v == plr or v == plr.Name or v == plr.UserId then
-							return true
-						end
-					end
-				end
-			end
-			return false
-		end)
-		return ok and res or false
-	end
-
 	local currentTargetPart = nil
 	local function isAimActive()
 		return Settings.AimbotShowBox and Settings.AimbotEnabled
@@ -178,7 +141,7 @@ local function main()
 		local closest, best = nil, Settings.MaxAimDist
 		for _, plr in ipairs(Players:GetPlayers()) do
 			if plr ~= LocalPlayer and plr.Character then
-				if not isAlly(plr) then
+				if not (Settings.TeamCheck and plr.Team == LocalPlayer.Team) then
 					local hum = plr.Character:FindFirstChildOfClass("Humanoid")
 					local part = plr.Character:FindFirstChild(Settings.TargetPart)
 						or plr.Character:FindFirstChild("HumanoidRootPart")
@@ -480,8 +443,8 @@ local function main()
 					local lbl = bill:FindFirstChild("Label")
 					if lbl then
 						lbl.Font = getFont()
-						lbl.TextColor3 = isAlly(plr) and Color3.fromRGB(120, 220, 255) or Color3.fromRGB(255, 70, 90)
-						lbl.Text = string.format("[ %s | %dm ]", plr.Name, getDistance(body.Position))
+						lbl.TextColor3 = Color3.fromRGB(255, 70, 90)
+						lbl.Text = string.format("👁 [ %s | %dm ]", plr.Name, getDistance(body.Position))
 					end
 				elseif body and body:FindFirstChild("HamoESP") then
 					body.HamoESP:Destroy()
@@ -573,7 +536,7 @@ local function main()
 		end
 		bill.Adornee = anchor
 		local lbl = bill:FindFirstChild("Label")
-		if lbl then lbl.Font = getFont(); lbl.Text = name end
+		if lbl then lbl.Font = getFont(); lbl.Text = "🍎 " .. name end
 	end
 	local function scanFruits()
 		if not Settings.FruitESP then return end
@@ -625,7 +588,7 @@ local function main()
 		if b and b:FindFirstChild("HamoESP") then b.HamoESP:Destroy() end
 	end)
 
-	-- Theme (red/black default)
+	-- Theme red/black
 	local PALETTE = {
 		VoidBg=Color3.fromRGB(7,6,7), CardBg=Color3.fromRGB(17,12,13),
 		CardHover=Color3.fromRGB(26,15,16), CardActive=Color3.fromRGB(40,14,16),
@@ -684,7 +647,7 @@ local function main()
 	ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	ScreenGui.Parent = parentGui
 
-	-- Boot label
+	-- Boot
 	local boot = Instance.new("TextLabel")
 	boot.Size = UDim2.new(0, 220, 0, 30)
 	boot.Position = UDim2.new(0.5, -110, 0, 8)
@@ -697,35 +660,24 @@ local function main()
 	boot.Parent = ScreenGui
 	task.delay(3, function() if boot and boot.Parent then boot:Destroy() end end)
 
-	-- Small target circle on enemy
+	-- Small yellow circle on enemy
 	local TargetCircle = Instance.new("Frame")
 	TargetCircle.Name = "HamoTargetCircle"
 	TargetCircle.AnchorPoint = Vector2.new(0.5, 0.5)
+	TargetCircle.Size = UDim2.new(0, 24, 0, 24)
 	TargetCircle.BackgroundTransparency = 1
-	TargetCircle.Size = UDim2.new(0, 18, 0, 18)
+	TargetCircle.BorderSizePixel = 0
 	TargetCircle.Visible = false
-	TargetCircle.ZIndex = 999
+	TargetCircle.ZIndex = 998
 	TargetCircle.Active = false
 	TargetCircle.Parent = ScreenGui
-	local tcCorner = Instance.new("UICorner")
-	tcCorner.CornerRadius = UDim.new(1, 0)
-	tcCorner.Parent = TargetCircle
-	local tcStroke = Instance.new("UIStroke")
-	tcStroke.Color = Color3.fromRGB(255, 255, 0)
-	tcStroke.Thickness = 2
-	tcStroke.Transparency = 0
-	tcStroke.Parent = TargetCircle
-	local tcDot = Instance.new("Frame")
-	tcDot.Size = UDim2.new(0, 4, 0, 4)
-	tcDot.AnchorPoint = Vector2.new(0.5, 0.5)
-	tcDot.Position = UDim2.new(0.5, 0, 0.5, 0)
-	tcDot.BackgroundColor3 = Color3.fromRGB(255, 255, 0)
-	tcDot.BorderSizePixel = 0
-	tcDot.ZIndex = 1000
-	tcDot.Parent = TargetCircle
-	local tcDotCorner = Instance.new("UICorner")
-	tcDotCorner.CornerRadius = UDim.new(1, 0)
-	tcDotCorner.Parent = tcDot
+	Instance.new("UICorner", TargetCircle).CornerRadius = UDim.new(1, 0)
+	local circleStroke = Instance.new("UIStroke")
+	circleStroke.Color = Color3.fromRGB(255, 255, 0)
+	circleStroke.Thickness = 1.8
+	circleStroke.Transparency = 0
+	circleStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	circleStroke.Parent = TargetCircle
 
 	RunService.RenderStepped:Connect(function()
 		if not isAimActive() or not currentTargetPart or not currentTargetPart.Parent then
@@ -743,7 +695,7 @@ local function main()
 	-- Icon
 	local ToggleSquare = Instance.new("ImageButton")
 	ToggleSquare.Name = "HamoIcon"
-	ToggleSquare.Size = UDim2.new(0, 64, 0, 64)
+	ToggleSquare.Size = UDim2.new(0, 58, 0, 58)
 	ToggleSquare.Position = UDim2.new(0, 14, 0.34, 0)
 	ToggleSquare.BackgroundColor3 = PALETTE.VoidBg
 	ToggleSquare.Image = ICON_ASSET_ID
@@ -759,23 +711,23 @@ local function main()
 	ToggleLabel.BackgroundTransparency = 1
 	ToggleLabel.TextColor3 = PALETTE.GoldBright
 	ToggleLabel.Font = Enum.Font.GothamBlack
-	ToggleLabel.TextSize = 13
-	ToggleLabel.Text = "hamo"
+	ToggleLabel.TextSize = 12
+	ToggleLabel.Text = "hamo👻"
 	ToggleLabel.Visible = (ICON_ASSET_ID == "rbxassetid://0")
 	ToggleLabel.Parent = ToggleSquare
 
-	-- Smaller menu (340x410 scaled 0.75)
+	-- Smaller MainFrame
 	local MainFrame = Instance.new("Frame")
 	MainFrame.Name = "MainFrame"
-	MainFrame.Size = UDim2.new(0, 340, 0, 410)
-	MainFrame.Position = UDim2.new(0, 90, 0.14, 0)
+	MainFrame.Size = UDim2.new(0, 316, 0, 392)
+	MainFrame.Position = UDim2.new(0, 80, 0.16, 0)
 	MainFrame.BackgroundColor3 = PALETTE.VoidBg
 	MainFrame.BorderSizePixel = 0
 	MainFrame.ClipsDescendants = true
 	MainFrame.Visible = false
 	MainFrame.Active = true
 	MainFrame.Parent = ScreenGui
-	addFrame(MainFrame, 2.2, 12, 0.08)
+	addFrame(MainFrame, 2, 11, 0.08)
 	makeDraggable(MainFrame, nil, 8)
 
 	local BgMap = Instance.new("ImageLabel")
@@ -788,33 +740,33 @@ local function main()
 	BgMap.Parent = MainFrame
 
 	local mainScale = Instance.new("UIScale")
-	mainScale.Scale = 0.75
+	mainScale.Scale = 0.82
 	mainScale.Parent = MainFrame
 
 	local Header = Instance.new("Frame")
-	Header.Size = UDim2.new(1, -20, 0, 42)
-	Header.Position = UDim2.new(0, 10, 0, 8)
+	Header.Size = UDim2.new(1, -16, 0, 40)
+	Header.Position = UDim2.new(0, 8, 0, 6)
 	Header.BackgroundColor3 = PALETTE.HeaderBg
 	Header.ZIndex = 2
 	Header.Parent = MainFrame
-	addFrame(Header, 1.8, 9, 0.1)
+	addFrame(Header, 1.6, 8, 0.1)
 	makeDraggable(Header, nil, 8, MainFrame)
 
 	local Title = Instance.new("TextLabel")
-	Title.Size = UDim2.new(1, -68, 1, 0)
+	Title.Size = UDim2.new(1, -66, 1, 0)
 	Title.Position = UDim2.new(0, 10, 0, 0)
 	Title.BackgroundTransparency = 1
 	Title.TextXAlignment = Enum.TextXAlignment.Left
 	Title.TextColor3 = PALETTE.GoldBright
 	Title.Font = Enum.Font.GothamBlack
 	Title.TextSize = 14
-	Title.Text = "HAMO"
+	Title.Text = "👻 HAMO"
 	Title.ZIndex = 3
 	Title.Parent = Header
 
 	local LangBtn = Instance.new("TextButton")
-	LangBtn.Size = UDim2.new(0, 50, 0, 28)
-	LangBtn.Position = UDim2.new(1, -58, 0.5, -14)
+	LangBtn.Size = UDim2.new(0, 50, 0, 26)
+	LangBtn.Position = UDim2.new(1, -58, 0.5, -13)
 	LangBtn.BackgroundColor3 = PALETTE.CyanDim
 	LangBtn.TextColor3 = PALETTE.Cyan
 	LangBtn.Font = Enum.Font.GothamBold
@@ -822,11 +774,11 @@ local function main()
 	LangBtn.Text = "FONT"
 	LangBtn.ZIndex = 3
 	LangBtn.Parent = Header
-	addFrame(LangBtn, 1.2, 7, 0.25)
+	addFrame(LangBtn, 1.1, 6, 0.25)
 
 	local Accent = Instance.new("Frame")
-	Accent.Size = UDim2.new(1, -20, 0, 2)
-	Accent.Position = UDim2.new(0, 10, 0, 52)
+	Accent.Size = UDim2.new(1, -16, 0, 2)
+	Accent.Position = UDim2.new(0, 8, 0, 49)
 	Accent.BackgroundColor3 = Color3.fromRGB(255,255,255)
 	Accent.BorderSizePixel = 0
 	Accent.ZIndex = 2
@@ -847,8 +799,8 @@ local function main()
 	end)
 
 	local ColorBar = Instance.new("Frame")
-	ColorBar.Size = UDim2.new(1, -20, 0, 18)
-	ColorBar.Position = UDim2.new(0, 10, 0, 56)
+	ColorBar.Size = UDim2.new(1, -16, 0, 16)
+	ColorBar.Position = UDim2.new(0, 8, 0, 54)
 	ColorBar.BackgroundTransparency = 1
 	ColorBar.ZIndex = 3
 	ColorBar.Parent = MainFrame
@@ -895,7 +847,7 @@ local function main()
 		Instance.new("UICorner", d).CornerRadius = UDim.new(1, 0)
 		local st = Instance.new("UIStroke")
 		st.Color = t.bright
-		st.Thickness = (i == 1) and 1.8 or 1.2
+		st.Thickness = (i == 1) and 1.6 or 1.1
 		st.Transparency = (i == 1) and 0 or 0.5
 		st.Parent = d
 		table.insert(dots, {d=d, st=st, t=t})
@@ -904,14 +856,14 @@ local function main()
 			pulse(d, UDim2.new(0,14,0,14), UDim2.new(0,20,0,20), 0.18)
 			for _, o in ipairs(dots) do
 				o.st.Transparency = (o.t == t) and 0 or 0.5
-				o.st.Thickness = (o.t == t) and 1.8 or 1.2
+				o.st.Thickness = (o.t == t) and 1.6 or 1.1
 			end
 		end)
 	end
 
 	local TabBar = Instance.new("Frame")
-	TabBar.Size = UDim2.new(1, -20, 0, 28)
-	TabBar.Position = UDim2.new(0, 10, 0, 76)
+	TabBar.Size = UDim2.new(1, -16, 0, 26)
+	TabBar.Position = UDim2.new(0, 8, 0, 74)
 	TabBar.BackgroundTransparency = 1
 	TabBar.ZIndex = 2
 	TabBar.Parent = MainFrame
@@ -927,7 +879,7 @@ local function main()
 		b.Text = text
 		b.ZIndex = 3
 		b.Parent = TabBar
-		local st = addFrame(b, 1.2, 7, 0.45)
+		local st = addFrame(b, 1.1, 6, 0.45)
 		return b, st
 	end
 	local tabMainBtn, tabMainSt = makeTab("PVP", 0, 0.34)
@@ -936,19 +888,19 @@ local function main()
 
 	local function makePage()
 		local sf = Instance.new("ScrollingFrame")
-		sf.Size = UDim2.new(1, -20, 1, -112)
-		sf.Position = UDim2.new(0, 10, 0, 108)
+		sf.Size = UDim2.new(1, -16, 1, -110)
+		sf.Position = UDim2.new(0, 8, 0, 104)
 		sf.BackgroundTransparency = 1
-		sf.ScrollBarThickness = 4
+		sf.ScrollBarThickness = 3
 		sf.ScrollBarImageColor3 = PALETTE.Cyan
 		sf.CanvasSize = UDim2.new(0, 0, 0, 0)
 		sf.ZIndex = 2
 		sf.Parent = MainFrame
 		local lay = Instance.new("UIListLayout")
-		lay.Padding = UDim.new(0, 7)
+		lay.Padding = UDim.new(0, 6)
 		lay.Parent = sf
 		lay:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
-			sf.CanvasSize = UDim2.new(0, 0, 0, lay.AbsoluteContentSize.Y + 10)
+			sf.CanvasSize = UDim2.new(0, 0, 0, lay.AbsoluteContentSize.Y + 8)
 		end)
 		return sf
 	end
@@ -975,10 +927,10 @@ local function main()
 	tabAtkBtn.MouseButton1Click:Connect(function() Settings.ActiveTab = "FAST"; refreshTabs() end)
 	tabSeaBtn.MouseButton1Click:Connect(function() Settings.ActiveTab = "SEA"; refreshTabs() end)
 
-	-- Quick Aim Box
+	-- Quick aim box
 	local QuickBox = Instance.new("TextButton")
 	QuickBox.Name = "HamoQuickBox"
-	QuickBox.Size = UDim2.new(0, 90, 0, 54)
+	QuickBox.Size = UDim2.new(0, 90, 0, 52)
 	QuickBox.Position = UDim2.new(0.84, 0, 0.36, 0)
 	QuickBox.BackgroundColor3 = PALETTE.VoidBg
 	QuickBox.Text = ""
@@ -987,11 +939,11 @@ local function main()
 	QuickBox.ZIndex = 30
 	QuickBox.Active = true
 	QuickBox.Parent = ScreenGui
-	local qStroke = addFrame(QuickBox, 1.6, 8, 0.15)
+	local qStroke = addFrame(QuickBox, 1.5, 8, 0.15)
 
 	qTitle = Instance.new("TextLabel")
-	qTitle.Size = UDim2.new(1, -8, 0, 18)
-	qTitle.Position = UDim2.new(0, 4, 0, 5)
+	qTitle.Size = UDim2.new(1, -6, 0, 18)
+	qTitle.Position = UDim2.new(0, 3, 0, 4)
 	qTitle.BackgroundTransparency = 1
 	qTitle.TextColor3 = PALETTE.GoldBright
 	qTitle.TextSize = 10
@@ -999,8 +951,8 @@ local function main()
 	qTitle.Parent = QuickBox
 
 	local qState = Instance.new("TextLabel")
-	qState.Size = UDim2.new(1, -8, 0, 18)
-	qState.Position = UDim2.new(0, 4, 0, 26)
+	qState.Size = UDim2.new(1, -6, 0, 18)
+	qState.Position = UDim2.new(0, 3, 0, 24)
 	qState.BackgroundTransparency = 1
 	qState.Font = Enum.Font.GothamBold
 	qState.TextSize = 10
@@ -1010,9 +962,9 @@ local function main()
 	local function refreshQuick()
 		QuickBox.Visible = Settings.AimbotShowBox
 		qTitle.Font = getFont()
-		qTitle.Text = "AIMBOT"
+		qTitle.Text = "🎯 AIMBOT"
 		local on = Settings.AimbotEnabled
-		qState.Text = on and "ON" or "OFF"
+		qState.Text = on and "● ON" or "○ OFF"
 		qState.TextColor3 = on and PALETTE.Cyan or Color3.fromRGB(255,75,105)
 		QuickBox.BackgroundColor3 = on and PALETTE.CardActive or Color3.fromRGB(26,12,16)
 		qStroke.Color = on and PALETTE.Cyan or Color3.fromRGB(255,75,105)
@@ -1024,7 +976,7 @@ local function main()
 	makeDraggable(QuickBox, function()
 		Settings.AimbotEnabled = not Settings.AimbotEnabled
 		refreshQuick()
-		pulse(QuickBox, UDim2.new(0,90,0,54), UDim2.new(0,98,0,60), 0.2)
+		pulse(QuickBox, UDim2.new(0,90,0,52), UDim2.new(0,98,0,58), 0.2)
 		if syncCamUI then syncCamUI() end
 	end, 5)
 
@@ -1036,12 +988,12 @@ local function main()
 		if open then
 			MainFrame.Visible = true
 			MainFrame.BackgroundTransparency = 0.75
-			mainScale.Scale = 0.62
-			TweenService:Create(mainScale, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {Scale=0.75}):Play()
+			mainScale.Scale = 0.75
+			TweenService:Create(mainScale, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {Scale=1}):Play()
 			TweenService:Create(MainFrame, TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {BackgroundTransparency=0}):Play()
 			task.delay(0.36, function() animBusy = false end)
 		else
-			TweenService:Create(mainScale, TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.In), {Scale=0.66}):Play()
+			TweenService:Create(mainScale, TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.In), {Scale=0.8}):Play()
 			local f = TweenService:Create(MainFrame, TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {BackgroundTransparency=0.9})
 			f:Play()
 			f.Completed:Connect(function()
@@ -1054,13 +1006,13 @@ local function main()
 
 	local function createPill(parent, initial, onToggle)
 		local pill = Instance.new("TextButton")
-		pill.Size = UDim2.new(0, 52, 0, 22)
-		pill.Position = UDim2.new(1, -60, 0.5, -11)
+		pill.Size = UDim2.new(0, 50, 0, 22)
+		pill.Position = UDim2.new(1, -58, 0.5, -11)
 		pill.Text = ""
 		pill.AutoButtonColor = false
 		pill.ZIndex = 4
 		pill.Parent = parent
-		addFrame(pill, 1.2, 999, 0.25)
+		addFrame(pill, 1.1, 999, 0.25)
 		local knob = Instance.new("Frame")
 		knob.Size = UDim2.new(0, 16, 0, 16)
 		knob.Position = UDim2.new(0, 3, 0.5, -8)
@@ -1087,13 +1039,13 @@ local function main()
 
 	local function createRow(parent, label, defaultVal, initial, hasInput, onToggle, onInput, getter)
 		local row = Instance.new("Frame")
-		row.Size = UDim2.new(1, -4, 0, 34)
+		row.Size = UDim2.new(1, -4, 0, 36)
 		row.BackgroundColor3 = PALETTE.CardBg
 		row.ZIndex = 3
 		row.Parent = parent
-		addFrame(row, 1.3, 8, 0.25)
+		addFrame(row, 1.2, 7, 0.25)
 		local btn = Instance.new("TextButton")
-		btn.Size = UDim2.new(1, hasInput and -130 or -70, 1, 0)
+		btn.Size = UDim2.new(1, hasInput and -126 or -66, 1, 0)
 		btn.Position = UDim2.new(0, 8, 0, 0)
 		btn.BackgroundTransparency = 1
 		btn.TextXAlignment = Enum.TextXAlignment.Left
@@ -1104,8 +1056,8 @@ local function main()
 		local box = nil
 		if hasInput then
 			box = Instance.new("TextBox")
-			box.Size = UDim2.new(0, 54, 0, 22)
-			box.Position = UDim2.new(1, -120, 0.5, -11)
+			box.Size = UDim2.new(0, 50, 0, 22)
+			box.Position = UDim2.new(1, -116, 0.5, -11)
 			box.BackgroundColor3 = PALETTE.VoidBg
 			box.TextColor3 = PALETTE.Cyan
 			box.TextSize = 11
@@ -1141,7 +1093,7 @@ local function main()
 			state = not state
 			onToggle(state)
 			paint()
-			pulse(row, UDim2.new(1,-4,0,34), UDim2.new(1,-4,0,38), 0.18)
+			pulse(row, UDim2.new(1,-4,0,36), UDim2.new(1,-4,0,40), 0.18)
 		end)
 		paint()
 		table.insert(refreshUIList, paint)
@@ -1156,7 +1108,7 @@ local function main()
 		row.Parent = parent
 		local btns = {}
 		local count = #presets
-		local gap = 6
+		local gap = 5
 		local total = gap * (count - 1)
 		for i, val in ipairs(presets) do
 			local b = Instance.new("TextButton")
@@ -1166,10 +1118,10 @@ local function main()
 			b.TextColor3 = PALETTE.TextMuted
 			b.Font = Enum.Font.Code
 			b.TextSize = 11
-			b.Text = tostring(val)
+			b.Text = "⚡ " .. tostring(val)
 			b.ZIndex = 4
 			b.Parent = row
-			local st = addFrame(b, 1, 7, 0.45)
+			local st = addFrame(b, 1, 6, 0.45)
 			table.insert(btns, {b=b, st=st, v=val})
 			b.MouseButton1Click:Connect(function()
 				onSelect(val)
@@ -1197,9 +1149,9 @@ local function main()
 		row.BackgroundColor3 = PALETTE.CardBg
 		row.ZIndex = 3
 		row.Parent = parent
-		addFrame(row, 1.1, 8, 0.35)
+		addFrame(row, 1.1, 7, 0.35)
 		local lbl = Instance.new("TextLabel")
-		lbl.Size = UDim2.new(1, -88, 1, 0)
+		lbl.Size = UDim2.new(1, -84, 1, 0)
 		lbl.Position = UDim2.new(0, 8, 0, 0)
 		lbl.BackgroundTransparency = 1
 		lbl.Text = text
@@ -1223,8 +1175,8 @@ local function main()
 			addFrame(b, 1, 6, 0.35)
 			return b
 		end
-		local minus = small("-", -74)
-		local plus = small("+", -38)
+		local minus = small("-", -72)
+		local plus = small("+", -36)
 		minus.MouseButton1Click:Connect(onMinus)
 		plus.MouseButton1Click:Connect(onPlus)
 		return lbl
@@ -1254,35 +1206,35 @@ local function main()
 		if paintJumpPresets then paintJumpPresets() end
 	end
 
-	paintSpeedRow, speedBox = createRow(mainPage, "SPEED", Settings.SpeedValue, Settings.SpeedEnabled, true,
+	paintSpeedRow, speedBox = createRow(mainPage, "⚡ SPEED", Settings.SpeedValue, Settings.SpeedEnabled, true,
 		function(v) Settings.SpeedEnabled = v; if not v then restoreSpeed() end end,
 		function(n) if ALLOWED_SPEEDS[n] then syncSpeed(n) elseif speedBox then speedBox.Text = tostring(Settings.SpeedValue) end end)
 	paintSpeedPresets = createPresets(mainPage, SPEED_PRESETS, function() return Settings.SpeedValue end,
 		function(v) Settings.SpeedEnabled = true; syncSpeed(v) end)
 
-	paintJumpRow, jumpBox = createRow(mainPage, "JUMP", Settings.JumpValue, Settings.JumpEnabled, true,
+	paintJumpRow, jumpBox = createRow(mainPage, "🦘 JUMP", Settings.JumpValue, Settings.JumpEnabled, true,
 		function(v) Settings.JumpEnabled = v; if not v then restoreJump() end end,
 		function(n) if ALLOWED_JUMPS[n] then syncJump(n) elseif jumpBox then jumpBox.Text = tostring(Settings.JumpValue) end end)
 	paintJumpPresets = createPresets(mainPage, JUMP_PRESETS, function() return Settings.JumpValue end,
 		function(v) Settings.JumpEnabled = true; syncJump(v) end)
 
-	createRow(mainPage, "ESP PLAYERS", nil, Settings.PlayerESP, false, function(v) Settings.PlayerESP = v; updatePlayerESP() end)
-	createRow(mainPage, "ESP FRUITS", nil, Settings.FruitESP, false, function(v) setFruitESP(v) end)
-	createRow(mainPage, "WATER WALK", nil, Settings.WaterWalk, false, function(v) Settings.WaterWalk = v end)
-	createRow(mainPage, "ANTI LAG", nil, Settings.AntiLagUsed, false, function(v)
+	createRow(mainPage, "👁 ESP PLAYERS", nil, Settings.PlayerESP, false, function(v) Settings.PlayerESP = v; updatePlayerESP() end)
+	createRow(mainPage, "🍎 ESP FRUITS", nil, Settings.FruitESP, false, function(v) setFruitESP(v) end)
+	createRow(mainPage, "🌊 WATER WALK", nil, Settings.WaterWalk, false, function(v) Settings.WaterWalk = v end)
+	createRow(mainPage, "⚙ ANTI LAG", nil, Settings.AntiLagUsed, false, function(v)
 		if v then applyAntiLag() else Settings.AntiLagUsed = false end
 	end, nil, function() return Settings.AntiLagUsed end)
 
-	local paintAimRow = createRow(mainPage, "AIMBOT", nil, Settings.AimbotShowBox, false, function(v)
+	local paintAimRow = createRow(mainPage, "🎯 AIMBOT", nil, Settings.AimbotShowBox, false, function(v)
 		Settings.AimbotShowBox = v
 		Settings.AimbotEnabled = v
 		refreshQuick()
 	end, nil, function() return Settings.AimbotShowBox end)
 
 	local aimDistLbl
-	aimDistLbl = makeStepper(mainPage, "AIM DIST: " .. Settings.MaxAimDist,
-		function() Settings.MaxAimDist = math.max(50, Settings.MaxAimDist - 50); aimDistLbl.Text = "AIM DIST: " .. Settings.MaxAimDist end,
-		function() Settings.MaxAimDist = math.min(1500, Settings.MaxAimDist + 50); aimDistLbl.Text = "AIM DIST: " .. Settings.MaxAimDist end)
+	aimDistLbl = makeStepper(mainPage, "🎯 AIM DIST: " .. Settings.MaxAimDist,
+		function() Settings.MaxAimDist = math.max(50, Settings.MaxAimDist - 50); aimDistLbl.Text = "🎯 AIM DIST: " .. Settings.MaxAimDist end,
+		function() Settings.MaxAimDist = math.min(1500, Settings.MaxAimDist + 50); aimDistLbl.Text = "🎯 AIM DIST: " .. Settings.MaxAimDist end)
 
 	syncCamUI = function()
 		paintAimRow()
@@ -1290,33 +1242,46 @@ local function main()
 		for _, fn in ipairs(refreshUIList) do fn() end
 	end
 
-	createRow(attackPage, "FAST ATTACK", nil, Settings.FastAttack, false, function(v) Settings.FastAttack = v end)
-	createRow(attackPage, "MULTI TARGET", nil, Settings.MultiTarget, false, function(v) Settings.MultiTarget = v end)
-	createRow(attackPage, "AUTO PROX", nil, Settings.AutoProximity, false, function(v) Settings.AutoProximity = v end)
-	createRow(attackPage, "AUTO FACE", nil, Settings.AutoFace, false, function(v) Settings.AutoFace = v end)
+	-- Fast attack page
+	local atkInfo = Instance.new("TextLabel")
+	atkInfo.Size = UDim2.new(1, -4, 0, 20)
+	atkInfo.BackgroundTransparency = 1
+	atkInfo.Text = "⚔ Swords & Guns only — Fruits excluded"
+	atkInfo.TextColor3 = PALETTE.Cyan
+	atkInfo.Font = Enum.Font.Code
+	atkInfo.TextSize = 10
+	atkInfo.TextXAlignment = Enum.TextXAlignment.Center
+	atkInfo.ZIndex = 3
+	atkInfo.Parent = attackPage
+
+	createRow(attackPage, "⚔ FAST ATTACK", nil, Settings.FastAttack, false, function(v) Settings.FastAttack = v end)
+	createRow(attackPage, "🎯 MULTI TARGET", nil, Settings.MultiTarget, false, function(v) Settings.MultiTarget = v end)
+	createRow(attackPage, "📍 AUTO PROX", nil, Settings.AutoProximity, false, function(v) Settings.AutoProximity = v end)
+	createRow(attackPage, "🧭 AUTO FACE", nil, Settings.AutoFace, false, function(v) Settings.AutoFace = v end)
 
 	local delayLbl
-	delayLbl = makeStepper(attackPage, string.format("DELAY: %.2fs", Settings.AttackDelay),
-		function() Settings.AttackDelay = math.max(0.02, Settings.AttackDelay - 0.02); delayLbl.Text = string.format("DELAY: %.2fs", Settings.AttackDelay) end,
-		function() Settings.AttackDelay = math.min(0.50, Settings.AttackDelay + 0.02); delayLbl.Text = string.format("DELAY: %.2fs", Settings.AttackDelay) end)
+	delayLbl = makeStepper(attackPage, string.format("⚔ DELAY: %.2fs", Settings.AttackDelay),
+		function() Settings.AttackDelay = math.max(0.02, Settings.AttackDelay - 0.02); delayLbl.Text = string.format("⚔ DELAY: %.2fs", Settings.AttackDelay) end,
+		function() Settings.AttackDelay = math.min(0.50, Settings.AttackDelay + 0.02); delayLbl.Text = string.format("⚔ DELAY: %.2fs", Settings.AttackDelay) end)
 	local rangeLbl
-	rangeLbl = makeStepper(attackPage, string.format("RANGE: %d", Settings.AttackRange),
-		function() Settings.AttackRange = math.max(10, Settings.AttackRange - 10); rangeLbl.Text = string.format("RANGE: %d", Settings.AttackRange) end,
-		function() Settings.AttackRange = math.min(300, Settings.AttackRange + 10); rangeLbl.Text = string.format("RANGE: %d", Settings.AttackRange) end)
+	rangeLbl = makeStepper(attackPage, string.format("⚔ RANGE: %d", Settings.AttackRange),
+		function() Settings.AttackRange = math.max(10, Settings.AttackRange - 10); rangeLbl.Text = string.format("⚔ RANGE: %d", Settings.AttackRange) end,
+		function() Settings.AttackRange = math.min(300, Settings.AttackRange + 10); rangeLbl.Text = string.format("⚔ RANGE: %d", Settings.AttackRange) end)
 
-	createRow(seaPage, "BOAT SPEED", nil, Settings.BoatSpeedEnabled, false, function(v) Settings.BoatSpeedEnabled = v end)
+	-- Sea page
+	createRow(seaPage, "⛵ BOAT SPEED", nil, Settings.BoatSpeedEnabled, false, function(v) Settings.BoatSpeedEnabled = v end)
 
 	local meter = Instance.new("Frame")
 	meter.Size = UDim2.new(1, -4, 0, 66)
 	meter.BackgroundColor3 = PALETTE.CardBg
 	meter.ZIndex = 3
 	meter.Parent = seaPage
-	addFrame(meter, 1.3, 8, 0.25)
+	addFrame(meter, 1.2, 7, 0.25)
 	local meterLbl = Instance.new("TextLabel")
-	meterLbl.Size = UDim2.new(1, -74, 0, 20)
+	meterLbl.Size = UDim2.new(1, -72, 0, 20)
 	meterLbl.Position = UDim2.new(0, 8, 0, 5)
 	meterLbl.BackgroundTransparency = 1
-	meterLbl.Text = string.format("BOAT: %d / %d", Settings.BoatSpeed, MAX_BOAT_SPEED)
+	meterLbl.Text = string.format("⛵ BOAT: %d / %d", Settings.BoatSpeed, MAX_BOAT_SPEED)
 	meterLbl.TextColor3 = PALETTE.TextMain
 	meterLbl.Font = Enum.Font.Code
 	meterLbl.TextSize = 11
@@ -1325,7 +1290,7 @@ local function main()
 	meterLbl.Parent = meter
 	local boatBox = Instance.new("TextBox")
 	boatBox.Size = UDim2.new(0, 58, 0, 20)
-	boatBox.Position = UDim2.new(1, -66, 0, 5)
+	boatBox.Position = UDim2.new(1, -64, 0, 5)
 	boatBox.BackgroundColor3 = PALETTE.VoidBg
 	boatBox.TextColor3 = PALETTE.Cyan
 	boatBox.Font = Enum.Font.Code
@@ -1336,8 +1301,8 @@ local function main()
 	boatBox.Parent = meter
 	addFrame(boatBox, 1, 6, 0.35)
 	local hit = Instance.new("TextButton")
-	hit.Size = UDim2.new(1, -16, 0, 28)
-	hit.Position = UDim2.new(0, 8, 0, 30)
+	hit.Size = UDim2.new(1, -14, 0, 28)
+	hit.Position = UDim2.new(0, 7, 0, 30)
 	hit.BackgroundTransparency = 1
 	hit.Text = ""
 	hit.AutoButtonColor = false
@@ -1357,7 +1322,7 @@ local function main()
 	meterFill.Parent = meterBg
 	Instance.new("UICorner", meterFill).CornerRadius = UDim.new(1, 0)
 	sliderKnob = Instance.new("Frame")
-	sliderKnob.Size = UDim2.new(0, 16, 0, 20)
+	sliderKnob.Size = UDim2.new(0, 16, 0, 18)
 	sliderKnob.AnchorPoint = Vector2.new(0.5, 0.5)
 	sliderKnob.Position = UDim2.new(Settings.BoatSpeed / MAX_BOAT_SPEED, 0, 0.5, 0)
 	sliderKnob.BackgroundColor3 = PALETTE.GoldBright
@@ -1370,7 +1335,7 @@ local function main()
 		local fr = c / MAX_BOAT_SPEED
 		meterFill.Size = UDim2.new(fr, 0, 1, 0)
 		sliderKnob.Position = UDim2.new(fr, 0, 0.5, 0)
-		meterLbl.Text = string.format("BOAT: %d / %d", c, MAX_BOAT_SPEED)
+		meterLbl.Text = string.format("⛵ BOAT: %d / %d", c, MAX_BOAT_SPEED)
 		boatBox.Text = tostring(c)
 	end
 	boatBox.FocusLost:Connect(function()
@@ -1390,4 +1355,34 @@ local function main()
 			fromX(input.Position.X)
 		end
 	end)
-	UserInputService.InputChanged:Connect(function(inpu
+	UserInputService.InputChanged:Connect(function(input)
+		if sliding and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+			fromX(input.Position.X)
+		end
+	end)
+	UserInputService.InputEnded:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			sliding = false
+		end
+	end)
+
+	LangBtn.MouseButton1Click:Connect(function()
+		Settings.FontBold = not Settings.FontBold
+		Title.Font = getFont()
+		refreshTabs()
+		for _, fn in ipairs(refreshUIList) do fn() end
+		refreshQuick()
+		if Settings.PlayerESP then updatePlayerESP() end
+	end)
+
+	refreshTabs()
+	refreshQuick()
+	setMenuVisible(true)
+end
+
+local ok, err = pcall(main)
+if ok then
+	print("[HAMO] LOADED OK")
+else
+	warn("[HAMO ERROR] " .. tostring(err))
+end
