@@ -113,6 +113,9 @@ local function main()
 		local parentGui = LP:WaitForChild("PlayerGui")
 		if parentGui:FindFirstChild("HamoHubGui") then parentGui.HamoHubGui:Destroy() end
 
+		local conns = {}
+		local unloaded = false
+
 		local function drag(go, onClick, th, mt)
 			th = th or 4
 			local tg = mt or go
@@ -245,7 +248,7 @@ local function main()
 		end)
 
 		local targetPart = nil
-		local function aimActive() return S.AimBox and S.AimOn end
+		local function aimActive() return (not unloaded) and S.AimBox and S.AimOn end
 		local function closestTarget()
 			local ch = LP.Character
 			local root = ch and ch:FindFirstChild("HumanoidRootPart")
@@ -270,6 +273,7 @@ local function main()
 			if hookmetamethod and getnamecallmethod then
 				local old
 				old = hookmetamethod(game, "__namecall", function(self, ...)
+					if unloaded then return old(self, ...) end
 					local m = getnamecallmethod()
 					if aimActive() and S.Silent and targetPart and targetPart.Parent
 						and (m == "FireServer" or m == "InvokeServer") then
@@ -351,6 +355,7 @@ local function main()
 			task.spawn(function()
 				local q, i, n = { Workspace }, 1, 0
 				while i <= #q do
+					if unloaded then break end
 					local c = q[i]; i = i + 1
 					if c ~= Workspace then
 						if c:IsA("BasePart") then c.Material = Enum.Material.SmoothPlastic; c.Reflectance = 0
@@ -453,7 +458,7 @@ local function main()
 			task.spawn(function()
 				local q, i, n = { Workspace }, 1, 0
 				while i <= #q do
-					if not S.EspF then break end
+					if not S.EspF or unloaded then break end
 					local c = q[i]; i = i + 1
 					if c ~= Workspace and (c:IsA("Tool") or c:IsA("Model")) then
 						local co, a, nm = fruitEntry(c)
@@ -475,7 +480,7 @@ local function main()
 			fConns[#fConns + 1] = Workspace.DescendantAdded:Connect(function(o)
 				if o:IsA("Tool") or o:IsA("Model") then
 					task.defer(function()
-						if not S.EspF then return end
+						if not S.EspF or unloaded then return end
 						local co, a, nm = fruitEntry(o)
 						if co and a and nm then attachFruit(co, a, nm) end
 					end)
@@ -542,6 +547,24 @@ local function main()
 		Gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 		Gui.IgnoreGuiInset = true
 		Gui.Parent = parentGui
+
+		local function unload()
+			if unloaded then return end
+			unloaded = true
+			S.AimOn = false; S.AimBox = false; S.Silent = false
+			S.EspP = false; S.EspF = false; S.SpOn = false; S.JpOn = false
+			S.Fast = false; S.Prox = false
+			for _, c in ipairs(conns) do pcall(function() c:Disconnect() end) end
+			table.clear(conns)
+			local ch = LP.Character
+			local hum = ch and ch:FindFirstChildOfClass("Humanoid")
+			if hum then hum.WalkSpeed = 16; hum.UseJumpPower = false; hum.JumpHeight = 7.2 end
+			pcall(clearEsp)
+			pcall(clearFruit)
+			pcall(function() if water then water:Destroy() end end)
+			pcall(function() if Gui then Gui:Destroy() end end)
+			print("[HAMO] UNLOADED")
+		end
 
 		local boot = Instance.new("TextLabel")
 		boot.Size = UDim2.new(0, 220, 0, 30)
@@ -616,7 +639,7 @@ local function main()
 		drag(Head, nil, 8, Main)
 
 		local Title = Instance.new("TextLabel")
-		Title.Size = UDim2.new(1, -66, 1, 0)
+		Title.Size = UDim2.new(1, -100, 1, 0)
 		Title.Position = UDim2.new(0, 10, 0, 0)
 		Title.BackgroundTransparency = 1
 		Title.TextXAlignment = Enum.TextXAlignment.Left
@@ -628,8 +651,8 @@ local function main()
 		Title.Parent = Head
 
 		local FontBtn = Instance.new("TextButton")
-		FontBtn.Size = UDim2.new(0, 50, 0, 26)
-		FontBtn.Position = UDim2.new(1, -58, 0.5, -13)
+		FontBtn.Size = UDim2.new(0, 48, 0, 26)
+		FontBtn.Position = UDim2.new(1, -84, 0.5, -13)
 		FontBtn.BackgroundColor3 = P.CD
 		FontBtn.TextColor3 = P.C
 		FontBtn.Font = Enum.Font.GothamBold
@@ -638,6 +661,62 @@ local function main()
 		FontBtn.ZIndex = 3
 		FontBtn.Parent = Head
 		frame(FontBtn, 1.1, 6, 0.25)
+
+		local CF = Instance.new("Frame")
+		CF.Size = UDim2.fromOffset(240, 124)
+		CF.AnchorPoint = Vector2.new(0.5, 0.5)
+		CF.Position = UDim2.fromScale(0.5, 0.5)
+		CF.BackgroundColor3 = Color3.fromRGB(22, 12, 14)
+		CF.BorderSizePixel = 0
+		CF.Visible = false
+		CF.ZIndex = 50
+		CF.Parent = Main
+		Instance.new("UICorner", CF).CornerRadius = UDim.new(0, 10)
+		local cfs = Instance.new("UIStroke")
+		cfs.Color = Color3.fromRGB(200, 40, 60)
+		cfs.Thickness = 1.5
+		cfs.Parent = CF
+		local ct = Instance.new("TextLabel")
+		ct.Size = UDim2.new(1, -16, 0, 40)
+		ct.Position = UDim2.fromOffset(8, 8)
+		ct.BackgroundTransparency = 1
+		ct.Text = "Unload script & close?"
+		ct.TextColor3 = Color3.fromRGB(245, 245, 245)
+		ct.TextWrapped = true
+		ct.Font = Enum.Font.GothamBold
+		ct.TextSize = 14
+		ct.ZIndex = 51
+		ct.Parent = CF
+		local function cbtn(txt, xs, bg, tc, fn)
+			local b = Instance.new("TextButton")
+			b.Size = UDim2.new(0.42, 0, 0, 36)
+			b.Position = UDim2.new(xs, 0, 1, -46)
+			b.BackgroundColor3 = bg
+			b.TextColor3 = tc
+			b.Text = txt
+			b.BorderSizePixel = 0
+			b.Font = Enum.Font.GothamBold
+			b.TextSize = 14
+			b.ZIndex = 51
+			b.Parent = CF
+			Instance.new("UICorner", b).CornerRadius = UDim.new(0, 8)
+			b.MouseButton1Click:Connect(fn)
+		end
+		cbtn("YAS", 0.06, Color3.fromRGB(155, 24, 38), Color3.new(1, 1, 1), unload)
+		cbtn("NO", 0.52, Color3.fromRGB(36, 36, 36), Color3.fromRGB(225, 225, 225), function() CF.Visible = false end)
+
+		local XBtn = Instance.new("TextButton")
+		XBtn.Size = UDim2.new(0, 26, 0, 26)
+		XBtn.Position = UDim2.new(1, -32, 0.5, -13)
+		XBtn.BackgroundColor3 = P.CD
+		XBtn.TextColor3 = P.C
+		XBtn.Font = Enum.Font.GothamBold
+		XBtn.TextSize = 15
+		XBtn.Text = "X"
+		XBtn.ZIndex = 3
+		XBtn.Parent = Head
+		frame(XBtn, 1.1, 6, 0.25)
+		XBtn.MouseButton1Click:Connect(function() CF.Visible = true end)
 
 		local Accent = Instance.new("Frame")
 		Accent.Size = UDim2.new(1, -16, 0, 2)
@@ -668,7 +747,7 @@ local function main()
 		CBar.ZIndex = 3
 		CBar.Parent = Main
 
-		local qTitle, qState, qSt, knobS, fillM, boatBox, atkInfo = nil, nil, nil, nil, nil, nil, nil
+		local qTitle, qState, qSt, atkInfo = nil, nil, nil, nil
 		local uiList = {}
 		local refreshTabs, refreshQuick, applyTheme
 
@@ -694,9 +773,6 @@ local function main()
 			Title.TextColor3 = t.br
 			IconLbl.TextColor3 = t.br
 			if qTitle then qTitle.TextColor3 = t.br end
-			if knobS then knobS.BackgroundColor3 = t.br end
-			if fillM then fillM.BackgroundColor3 = t.br end
-			if boatBox then boatBox.TextColor3 = t.br end
 			if atkInfo then atkInfo.TextColor3 = t.br end
 			cSt.Color = t.br
 			if refreshTabs then refreshTabs() end
@@ -823,7 +899,7 @@ local function main()
 		qState.Parent = QBox
 
 		refreshQuick = function()
-			QBox.Visible = S.AimBox
+			QBox.Visible = S.AimBox and (not unloaded)
 			qTitle.Font = F()
 			qTitle.Text = "🎯 AIMBOT"
 			local on = S.AimOn
@@ -1001,43 +1077,98 @@ local function main()
 			return paint
 		end
 
-		local function stepper(parent, txt, onM, onP)
+		local function slider(parent, label, minV, maxV, step, initV, fmt, onChange)
+			local h = 56
 			local r = Instance.new("Frame")
-			r.Size = UDim2.new(1, -4, 0, 30)
+			r.Size = UDim2.new(1, -4, 0, h)
 			r.BackgroundColor3 = P.Card
 			r.ZIndex = 3
 			r.Parent = parent
-			frame(r, 1.1, 7, 0.35)
+			frame(r, 1.2, 7, 0.25)
 			local lbl = Instance.new("TextLabel")
-			lbl.Size = UDim2.new(1, -84, 1, 0)
-			lbl.Position = UDim2.new(0, 8, 0, 0)
+			lbl.Size = UDim2.new(1, -74, 0, 18)
+			lbl.Position = UDim2.fromOffset(8, 5)
 			lbl.BackgroundTransparency = 1
-			lbl.Text = txt
+			lbl.Text = fmt(initV)
 			lbl.TextColor3 = P.TM
 			lbl.Font = Enum.Font.Code
 			lbl.TextSize = 11
 			lbl.TextXAlignment = Enum.TextXAlignment.Left
 			lbl.ZIndex = 4
 			lbl.Parent = r
-			local function sm(t, x)
-				local b = Instance.new("TextButton")
-				b.Size = UDim2.new(0, 32, 0, 22)
-				b.Position = UDim2.new(1, x, 0.5, -11)
-				b.BackgroundColor3 = P.CD
-				b.TextColor3 = P.C
-				b.Font = Enum.Font.GothamBold
-				b.TextSize = 14
-				b.Text = t
-				b.ZIndex = 4
-				b.Parent = r
-				frame(b, 1, 6, 0.35)
-				return b
+			local rb = Instance.new("TextButton")
+			rb.Size = UDim2.new(0, 56, 0, h - 12)
+			rb.Position = UDim2.new(1, -60, 0, 6)
+			rb.BackgroundColor3 = Color3.fromRGB(38, 18, 22)
+			rb.Text = "Restart"
+			rb.TextColor3 = Color3.fromRGB(255, 165, 175)
+			rb.Font = Enum.Font.GothamBold
+			rb.TextSize = 11
+			rb.ZIndex = 4
+			rb.Parent = r
+			frame(rb, 1, 7, 0.35)
+			local hit = Instance.new("TextButton")
+			hit.Size = UDim2.new(1, -72, 0, h - 24)
+			hit.Position = UDim2.fromOffset(8, 22)
+			hit.BackgroundTransparency = 1
+			hit.Text = ""
+			hit.AutoButtonColor = false
+			hit.ZIndex = 4
+			hit.Parent = r
+			local bg = Instance.new("Frame")
+			bg.Size = UDim2.new(1, 0, 0, 10)
+			bg.Position = UDim2.new(0, 0, 0.5, -5)
+			bg.BackgroundColor3 = Color3.fromRGB(38, 38, 38)
+			bg.ZIndex = 4
+			bg.Parent = hit
+			Instance.new("UICorner", bg).CornerRadius = UDim.new(1, 0)
+			local fill = Instance.new("Frame")
+			fill.BackgroundColor3 = P.C
+			fill.ZIndex = 5
+			fill.Parent = bg
+			Instance.new("UICorner", fill).CornerRadius = UDim.new(1, 0)
+			local knob = Instance.new("Frame")
+			knob.Size = UDim2.fromOffset(16, 18)
+			knob.AnchorPoint = Vector2.new(0.5, 0.5)
+			knob.BackgroundColor3 = Color3.new(1, 1, 1)
+			knob.ZIndex = 6
+			knob.Parent = bg
+			Instance.new("UICorner", knob).CornerRadius = UDim.new(0, 5)
+			local function setV(val)
+				local sn = math.floor((val - minV) / step + 0.5) * step + minV
+				sn = math.clamp(tonumber(string.format("%.4f", sn)), minV, maxV)
+				local fr = (sn - minV) / (maxV - minV)
+				fill.Size = UDim2.new(fr, 0, 1, 0)
+				knob.Position = UDim2.new(fr, 0, 0.5, 0)
+				lbl.Text = fmt(sn)
+				onChange(sn)
 			end
-			local mn = sm("-", -72)
-			local pl = sm("+", -36)
-			mn.MouseButton1Click:Connect(onM)
-			pl.MouseButton1Click:Connect(onP)
-			return lbl
+			rb.MouseButton1Click:Connect(function() setV(initV) end)
+			local sliding = false
+			local function fromX(x)
+				local aw = bg.AbsoluteSize.X
+				if aw <= 0 then return end
+				setV(minV + math.clamp((x - bg.AbsolutePosition.X) / aw, 0, 1) * (maxV - minV))
+			end
+			hit.InputBegan:Connect(function(i)
+				if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
+					sliding = true
+					fromX(i.Position.X)
+				end
+			end)
+			conns[#conns + 1] = UserInputService.InputChanged:Connect(function(i)
+				if sliding and (i.UserInputType == Enum.UserInputType.MouseMovement or i.UserInputType == Enum.UserInputType.Touch) then
+					fromX(i.Position.X)
+				end
+			end)
+			conns[#conns + 1] = UserInputService.InputEnded:Connect(function(i)
+				if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
+					sliding = false
+				end
+			end)
+			uiList[#uiList + 1] = function() fill.BackgroundColor3 = P.C end
+			setV(initV)
+			return setV
 		end
 
 		local function resetSp()
@@ -1091,10 +1222,9 @@ local function main()
 			refreshQuick()
 		end, nil, function() return S.AimBox end)
 
-		local distLbl
-		distLbl = stepper(pageM, "🎯 AIM DIST: " .. S.AimDist,
-			function() S.AimDist = math.max(50, S.AimDist - 50); distLbl.Text = "🎯 AIM DIST: " .. S.AimDist end,
-			function() S.AimDist = math.min(3000, S.AimDist + 50); distLbl.Text = "🎯 AIM DIST: " .. S.AimDist end)
+		slider(pageM, "AIM DIST", 50, 3000, 50, S.AimDist,
+			function(v) return string.format("🎯 AIM DIST: %d / 3000", v) end,
+			function(v) S.AimDist = v end)
 
 		atkInfo = Instance.new("TextLabel")
 		atkInfo.Size = UDim2.new(1, -4, 0, 20)
@@ -1113,109 +1243,22 @@ local function main()
 		row(pageA, "📍 AUTO PROX", nil, S.Prox, false, function(v) S.Prox = v end)
 		row(pageA, "🧭 AUTO FACE", nil, S.Face, false, function(v) S.Face = v end)
 
-		local dLbl, rLbl
-		dLbl = stepper(pageA, string.format("⚔ DELAY: %.2fs", S.Delay),
-			function() S.Delay = math.max(0.02, S.Delay - 0.02); dLbl.Text = string.format("⚔ DELAY: %.2fs", S.Delay) end,
-			function() S.Delay = math.min(0.50, S.Delay + 0.02); dLbl.Text = string.format("⚔ DELAY: %.2fs", S.Delay) end)
-		rLbl = stepper(pageA, string.format("⚔ RANGE: %d", S.Range),
-			function() S.Range = math.max(10, S.Range - 10); rLbl.Text = string.format("⚔ RANGE: %d", S.Range) end,
-			function() S.Range = math.min(300, S.Range + 10); rLbl.Text = string.format("⚔ RANGE: %d", S.Range) end)
+		slider(pageA, "DELAY", 0.02, 0.50, 0.01, S.Delay,
+			function(v) return string.format("⚔ DELAY: %.2fs / 0.50", v) end,
+			function(v) S.Delay = v end)
+		slider(pageA, "RANGE", 10, 300, 5, S.Range,
+			function(v) return string.format("⚔ RANGE: %d / 300", v) end,
+			function(v) S.Range = v end)
 
 		row(pageS, "⛵ BOAT SPEED", nil, S.BoatOn, false, function(v) S.BoatOn = v end)
+		slider(pageS, "BOAT", 0, MAX_BOAT, 1, S.BoatV,
+			function(v) return string.format("⛵ BOAT: %d / %d", math.floor(v + 0.5), MAX_BOAT) end,
+			function(v) S.BoatV = math.floor(v + 0.5) end)
 
-		local meter = Instance.new("Frame")
-		meter.Size = UDim2.new(1, -4, 0, 66)
-		meter.BackgroundColor3 = P.Card
-		meter.ZIndex = 3
-		meter.Parent = pageS
-		frame(meter, 1.2, 7, 0.25)
-		local mLbl = Instance.new("TextLabel")
-		mLbl.Size = UDim2.new(1, -72, 0, 20)
-		mLbl.Position = UDim2.new(0, 8, 0, 5)
-		mLbl.BackgroundTransparency = 1
-		mLbl.Text = string.format("⛵ BOAT: %d / %d", S.BoatV, MAX_BOAT)
-		mLbl.TextColor3 = P.TM
-		mLbl.Font = Enum.Font.Code
-		mLbl.TextSize = 11
-		mLbl.TextXAlignment = Enum.TextXAlignment.Left
-		mLbl.ZIndex = 4
-		mLbl.Parent = meter
-		boatBox = Instance.new("TextBox")
-		boatBox.Size = UDim2.new(0, 58, 0, 20)
-		boatBox.Position = UDim2.new(1, -64, 0, 5)
-		boatBox.BackgroundColor3 = P.Void
-		boatBox.TextColor3 = P.C
-		boatBox.Font = Enum.Font.Code
-		boatBox.TextSize = 11
-		boatBox.Text = tostring(S.BoatV)
-		boatBox.ClearTextOnFocus = false
-		boatBox.ZIndex = 4
-		boatBox.Parent = meter
-		frame(boatBox, 1, 6, 0.35)
-		local hit = Instance.new("TextButton")
-		hit.Size = UDim2.new(1, -14, 0, 28)
-		hit.Position = UDim2.new(0, 7, 0, 30)
-		hit.BackgroundTransparency = 1
-		hit.Text = ""
-		hit.AutoButtonColor = false
-		hit.ZIndex = 4
-		hit.Parent = meter
-		local mBg = Instance.new("Frame")
-		mBg.Size = UDim2.new(1, 0, 0, 10)
-		mBg.Position = UDim2.new(0, 0, 0.5, -5)
-		mBg.BackgroundColor3 = Color3.fromRGB(28, 36, 44)
-		mBg.ZIndex = 4
-		mBg.Parent = hit
-		Instance.new("UICorner", mBg).CornerRadius = UDim.new(1, 0)
-		fillM = Instance.new("Frame")
-		fillM.Size = UDim2.new(S.BoatV / MAX_BOAT, 0, 1, 0)
-		fillM.BackgroundColor3 = P.C
-		fillM.ZIndex = 5
-		fillM.Parent = mBg
-		Instance.new("UICorner", fillM).CornerRadius = UDim.new(1, 0)
-		knobS = Instance.new("Frame")
-		knobS.Size = UDim2.new(0, 16, 0, 18)
-		knobS.AnchorPoint = Vector2.new(0.5, 0.5)
-		knobS.Position = UDim2.new(S.BoatV / MAX_BOAT, 0, 0.5, 0)
-		knobS.BackgroundColor3 = P.GB
-		knobS.ZIndex = 6
-		knobS.Parent = mBg
-		Instance.new("UICorner", knobS).CornerRadius = UDim.new(0, 5)
-		local function setBoat(v)
-			local c = math.clamp(math.floor(v + 0.5), 0, MAX_BOAT)
-			S.BoatV = c
-			local fr = c / MAX_BOAT
-			fillM.Size = UDim2.new(fr, 0, 1, 0)
-			knobS.Position = UDim2.new(fr, 0, 0.5, 0)
-			mLbl.Text = string.format("⛵ BOAT: %d / %d", c, MAX_BOAT)
-			boatBox.Text = tostring(c)
+		uiList[#uiList + 1] = function()
+			XBtn.BackgroundColor3 = P.CD
+			XBtn.TextColor3 = P.C
 		end
-		boatBox.FocusLost:Connect(function()
-			local n = tonumber(boatBox.Text)
-			if n then setBoat(n) else boatBox.Text = tostring(S.BoatV) end
-		end)
-		local sliding = false
-		local function fromX(x)
-			local ax = mBg.AbsolutePosition.X
-			local aw = mBg.AbsoluteSize.X
-			if aw <= 0 then return end
-			setBoat(math.clamp((x - ax) / aw, 0, 1) * MAX_BOAT)
-		end
-		hit.InputBegan:Connect(function(i)
-			if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
-				sliding = true; fromX(i.Position.X)
-			end
-		end)
-		UserInputService.InputChanged:Connect(function(i)
-			if sliding and (i.UserInputType == Enum.UserInputType.MouseMovement or i.UserInputType == Enum.UserInputType.Touch) then
-				fromX(i.Position.X)
-			end
-		end)
-		UserInputService.InputEnded:Connect(function(i)
-			if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
-				sliding = false
-			end
-		end)
 
 		local rayP = RaycastParams.new()
 		pcall(function() rayP.FilterType = Enum.RaycastFilterType.Exclude end)
@@ -1229,7 +1272,8 @@ local function main()
 		local lastAtk, tIdx = 0, 0
 		local atkCache = {}
 
-		RunService.RenderStepped:Connect(function()
+		conns[#conns + 1] = RunService.RenderStepped:Connect(function()
+			if unloaded then return end
 			local ch = LP.Character
 			local hum = ch and ch:FindFirstChildOfClass("Humanoid")
 			local root = ch and ch:FindFirstChild("HumanoidRootPart")
@@ -1309,7 +1353,8 @@ local function main()
 			end
 		end)
 
-		RunService.Heartbeat:Connect(function()
+		conns[#conns + 1] = RunService.Heartbeat:Connect(function()
+			if unloaded then return end
 			local ch = LP.Character
 			local root = ch and ch:FindFirstChild("HumanoidRootPart")
 			local hum = ch and ch:FindFirstChildOfClass("Humanoid")
