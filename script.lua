@@ -27,131 +27,88 @@ local function main()
 
 	local function F() return S.Bold and Enum.Font.GothamBold or Enum.Font.Code end
 
-	-- ================= GATE / LOADER =================
-	local parentGuiPre = LP:WaitForChild("PlayerGui")
-	if parentGuiPre:FindFirstChild("HamoGateGui") then
-		parentGuiPre.HamoGateGui:Destroy()
-	end
-	local Gate = Instance.new("ScreenGui")
-	Gate.Name = "HamoGateGui"
-	Gate.ResetOnSpawn = false
-	Gate.IgnoreGuiInset = true
-	Gate.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-	Gate.DisplayOrder = 999999
-	Gate.Parent = parentGuiPre
+	-- ===== GATE =====
+	local pg0 = LP:WaitForChild("PlayerGui")
+	if pg0:FindFirstChild("HamoGate") then pg0.HamoGate:Destroy() end
+	local G = Instance.new("ScreenGui")
+	G.Name = "HamoGate"
+	G.ResetOnSpawn = false
+	G.IgnoreGuiInset = true
+	G.DisplayOrder = 999999
+	G.Parent = pg0
+	local L = Instance.new("Frame")
+	L.Size = UDim2.fromScale(1, 1)
+	L.BackgroundColor3 = Color3.fromRGB(6, 5, 6)
+	L.BorderSizePixel = 0
+	L.Parent = G
+	local LT = Instance.new("TextLabel")
+	LT.Size = UDim2.new(1, 0, 0, 60)
+	LT.Position = UDim2.new(0, 0, 0.5, -30)
+	LT.BackgroundTransparency = 1
+	LT.Text = "hamo👻"
+	LT.TextColor3 = Color3.fromRGB(255, 92, 104)
+	LT.Font = Enum.Font.GothamBlack
+	LT.TextSize = 40
+	LT.Parent = L
+	local PF = Instance.new("Frame")
+	PF.Size = UDim2.fromOffset(250, 150)
+	PF.AnchorPoint = Vector2.new(0.5, 0.5)
+	PF.Position = UDim2.fromScale(0.5, 0.5)
+	PF.BackgroundColor3 = Color3.fromRGB(14, 10, 11)
+	PF.BorderSizePixel = 0
+	PF.Visible = false
+	PF.Parent = G
+	Instance.new("UICorner", PF).CornerRadius = UDim.new(0, 10)
+	local pst = Instance.new("UIStroke")
+	pst.Color = Color3.fromRGB(214, 32, 44)
+	pst.Thickness = 1.8
+	pst.Parent = PF
+	local PT = Instance.new("TextLabel")
+	PT.Size = UDim2.new(1, -16, 0, 32)
+	PT.Position = UDim2.fromOffset(8, 6)
+	PT.BackgroundTransparency = 1
+	PT.Text = "hamo👻"
+	PT.TextColor3 = Color3.fromRGB(255, 92, 104)
+	PT.Font = Enum.Font.GothamBlack
+	PT.TextSize = 20
+	PT.Parent = PF
+	local PB = Instance.new("TextBox")
+	PB.Size = UDim2.new(1, -28, 0, 32)
+	PB.Position = UDim2.fromOffset(14, 46)
+	PB.BackgroundColor3 = Color3.fromRGB(7, 6, 7)
+	PB.PlaceholderText = "Password..."
+	PB.Text = ""
+	PB.TextColor3 = Color3.fromRGB(236, 226, 228)
+	PB.Font = Enum.Font.Code
+	PB.TextSize = 14
+	PB.ClearTextOnFocus = false
+	PB.Parent = PF
+	Instance.new("UICorner", PB).CornerRadius = UDim.new(0, 7)
+	local PBt = Instance.new("TextButton")
+	PBt.Size = UDim2.new(1, -28, 0, 32)
+	PBt.Position = UDim2.fromOffset(14, 86)
+	PBt.BackgroundColor3 = Color3.fromRGB(92, 18, 24)
+	PBt.Text = "UNLOCK"
+	PBt.TextColor3 = Color3.fromRGB(255, 120, 130)
+	PBt.Font = Enum.Font.GothamBold
+	PBt.TextSize = 14
+	PBt.Parent = PF
+	Instance.new("UICorner", PBt).CornerRadius = UDim.new(0, 7)
+	local PE = Instance.new("TextLabel")
+	PE.Size = UDim2.new(1, -16, 0, 20)
+	PE.Position = UDim2.fromOffset(8, 122)
+	PE.BackgroundTransparency = 1
+	PE.Text = ""
+	PE.TextColor3 = Color3.fromRGB(255, 75, 105)
+	PE.Font = Enum.Font.Code
+	PE.TextSize = 12
+	PE.Parent = PF
 
-	local LoadFrame = Instance.new("Frame")
-	LoadFrame.Size = UDim2.new(1, 0, 1, 0)
-	LoadFrame.BackgroundColor3 = Color3.fromRGB(6, 5, 6)
-	LoadFrame.BorderSizePixel = 0
-	LoadFrame.Parent = Gate
-
-	local LoadTitle = Instance.new("TextLabel")
-	LoadTitle.Size = UDim2.new(1, 0, 0, 60)
-	LoadTitle.Position = UDim2.new(0, 0, 0.5, -60)
-	LoadTitle.BackgroundTransparency = 1
-	LoadTitle.Text = "hamo👻"
-	LoadTitle.TextColor3 = Color3.fromRGB(255, 92, 104)
-	LoadTitle.Font = Enum.Font.GothamBlack
-	LoadTitle.TextSize = 42
-	LoadTitle.TextStrokeTransparency = 0.35
-	LoadTitle.TextStrokeColor3 = Color3.fromRGB(120, 20, 30)
-	LoadTitle.Parent = LoadFrame
-
-	local LoadBarBg = Instance.new("Frame")
-	LoadBarBg.Size = UDim2.new(0, 220, 0, 6)
-	LoadBarBg.Position = UDim2.new(0.5, -110, 0.5, 16)
-	LoadBarBg.BackgroundColor3 = Color3.fromRGB(30, 12, 15)
-	LoadBarBg.BorderSizePixel = 0
-	LoadBarBg.Parent = LoadFrame
-	Instance.new("UICorner", LoadBarBg).CornerRadius = UDim.new(1, 0)
-
-	local LoadBarFill = Instance.new("Frame")
-	LoadBarFill.Size = UDim2.new(0, 0, 1, 0)
-	LoadBarFill.BackgroundColor3 = Color3.fromRGB(255, 72, 86)
-	LoadBarFill.BorderSizePixel = 0
-	LoadBarFill.Parent = LoadBarBg
-	Instance.new("UICorner", LoadBarFill).CornerRadius = UDim.new(1, 0)
-
-	TweenService:Create(LoadBarFill, TweenInfo.new(1.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-		Size = UDim2.new(1, 0, 1, 0),
-	}):Play()
-
-	local PassFrame = Instance.new("Frame")
-	PassFrame.Size = UDim2.new(0, 260, 0, 170)
-	PassFrame.AnchorPoint = Vector2.new(0.5, 0.5)
-	PassFrame.Position = UDim2.new(0.5, 0, 0.5, 0)
-	PassFrame.BackgroundColor3 = Color3.fromRGB(14, 10, 11)
-	PassFrame.BorderSizePixel = 0
-	PassFrame.Visible = false
-	PassFrame.Parent = Gate
-	Instance.new("UICorner", PassFrame).CornerRadius = UDim.new(0, 10)
-	local psSt = Instance.new("UIStroke")
-	psSt.Color = Color3.fromRGB(214, 32, 44)
-	psSt.Thickness = 1.8
-	psSt.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-	psSt.Parent = PassFrame
-
-	local PassTitle = Instance.new("TextLabel")
-	PassTitle.Size = UDim2.new(1, -16, 0, 34)
-	PassTitle.Position = UDim2.new(0, 8, 0, 8)
-	PassTitle.BackgroundTransparency = 1
-	PassTitle.Text = "hamo👻"
-	PassTitle.TextColor3 = Color3.fromRGB(255, 92, 104)
-	PassTitle.Font = Enum.Font.GothamBlack
-	PassTitle.TextSize = 22
-	PassTitle.Parent = PassFrame
-
-	local PassBox = Instance.new("TextBox")
-	PassBox.Size = UDim2.new(1, -32, 0, 34)
-	PassBox.Position = UDim2.new(0, 16, 0, 52)
-	PassBox.BackgroundColor3 = Color3.fromRGB(7, 6, 7)
-	PassBox.Text = ""
-	PassBox.PlaceholderText = "Password..."
-	PassBox.PlaceholderColor3 = Color3.fromRGB(140, 110, 114)
-	PassBox.TextColor3 = Color3.fromRGB(236, 226, 228)
-	PassBox.Font = Enum.Font.Code
-	PassBox.TextSize = 14
-	PassBox.ClearTextOnFocus = false
-	PassBox.Parent = PassFrame
-	Instance.new("UICorner", PassBox).CornerRadius = UDim.new(0, 7)
-	local pbSt = Instance.new("UIStroke")
-	pbSt.Color = Color3.fromRGB(120, 30, 40)
-	pbSt.Thickness = 1.2
-	pbSt.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-	pbSt.Parent = PassBox
-
-	local PassBtn = Instance.new("TextButton")
-	PassBtn.Size = UDim2.new(1, -32, 0, 34)
-	PassBtn.Position = UDim2.new(0, 16, 0, 96)
-	PassBtn.BackgroundColor3 = Color3.fromRGB(92, 18, 24)
-	PassBtn.Text = "UNLOCK"
-	PassBtn.TextColor3 = Color3.fromRGB(255, 120, 130)
-	PassBtn.Font = Enum.Font.GothamBold
-	PassBtn.TextSize = 14
-	PassBtn.Parent = PassFrame
-	Instance.new("UICorner", PassBtn).CornerRadius = UDim.new(0, 7)
-	local pbtnSt = Instance.new("UIStroke")
-	pbtnSt.Color = Color3.fromRGB(214, 32, 44)
-	pbtnSt.Thickness = 1.2
-	pbtnSt.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-	pbtnSt.Parent = PassBtn
-
-	local PassErr = Instance.new("TextLabel")
-	PassErr.Size = UDim2.new(1, -16, 0, 22)
-	PassErr.Position = UDim2.new(0, 8, 0, 138)
-	PassErr.BackgroundTransparency = 1
-	PassErr.Text = ""
-	PassErr.TextColor3 = Color3.fromRGB(255, 75, 105)
-	PassErr.Font = Enum.Font.Code
-	PassErr.TextSize = 12
-	PassErr.Parent = PassFrame
-
-	local hubStarted = false
-	local function startHub()
-		if hubStarted then return end
-		hubStarted = true
-		if Gate and Gate.Parent then Gate:Destroy() end
+	local started = false
+	local function build()
+		if started then return end
+		started = true
+		if G and G.Parent then G:Destroy() end
 
 		local parentGui = LP:WaitForChild("PlayerGui")
 		if parentGui:FindFirstChild("HamoHubGui") then parentGui.HamoHubGui:Destroy() end
@@ -1435,29 +1392,29 @@ local function main()
 	end
 
 	local function tryPass()
-		local typed = PassBox.Text
-		if typed == "p.s6k" then
-			PassErr.Text = ""
-			startHub()
+		if PB.Text == "p.s6k" then
+			PE.Text = ""
+			build()
 		else
-			PassErr.Text = "Wrong password!"
-			PassBox.Text = ""
+			PE.Text = "Wrong password!"
+			PB.Text = ""
 		end
 	end
-
-	PassBtn.MouseButton1Click:Connect(tryPass)
-	PassBox.FocusLost:Connect(function(enter)
+	PBt.MouseButton1Click:Connect(tryPass)
+	PB.FocusLost:Connect(function(enter)
 		if enter then tryPass() end
 	end)
-
-	task.delay(1.5, function()
-		if not Gate or not Gate.Parent then return end
-		LoadFrame.Visible = false
-		PassFrame.Visible = true
-		pcall(function() PassBox:CaptureFocus() end)
+	task.delay(1.2, function()
+		if not G or not G.Parent then return end
+		L.Visible = false
+		PF.Visible = true
+		pcall(function() PB:CaptureFocus() end)
 	end)
 end
 
 local ok, err = pcall(main)
 if ok then
-	print("[H
+	print("[HAMO] LOADED OK")
+else
+	warn("[HAMO ERROR] " .. tostring(err))
+end
