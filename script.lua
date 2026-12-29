@@ -496,7 +496,6 @@ local function main()
 	Icon.Size = UDim2.new(0, 56, 0, 56)
 	Icon.Position = UDim2.new(0, 14, 0.32, 0)
 	Icon.BackgroundColor3 = P.Void
-	Icon.Text = ""
 	Icon.AutoButtonColor = false
 	Icon.Active = true
 	Icon.Parent = Gui
@@ -1159,7 +1158,6 @@ local function main()
 		Camera = Workspace.CurrentCamera
 		local now = os.clock()
 
-		-- Simple water walk (old style)
 		if now - lastWat > 0.05 then
 			lastWat = now
 			if S.Water and root then
