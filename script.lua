@@ -1,1465 +1,388 @@
-local function main()
-	local Players = game:GetService("Players")
-	local ReplicatedStorage = game:GetService("ReplicatedStorage")
-	local RunService = game:GetService("RunService")
-	local TweenService = game:GetService("TweenService")
-	local UserInputService = game:GetService("UserInputService")
-	local Workspace = game:GetService("Workspace")
-	local Lighting = game:GetService("Lighting")
-	local LP = Players.LocalPlayer
-	local Camera = Workspace.CurrentCamera
-	local vim = nil
-	pcall(function() vim = game:GetService("VirtualInputManager") end)
-
-	local MAX_BOAT = 500
-	local SPEEDS = { 100, 200, 300 }
-	local JUMPS = { 100, 200, 300 }
-	local ALLOW_SP = { [100] = true, [200] = true, [300] = true }
-	local ALLOW_JP = { [100] = true, [200] = true, [300] = true }
-
-	local S = {
-		Bold = false, SpOn = false, SpV = 100, JpOn = false, JpV = 100,
-		Water = true, EspP = false, EspF = false, AimBox = false, AimOn = false,
-		AimDist = 800, AntiLag = false, Tab = "PVP", Silent = true, TeamChk = false,
-		Part = "Head", Fast = false, Prox = true, Multi = true, Face = false,
-		Delay = 0.06, Range = 75, MaxT = 12, BoatOn = false, BoatV = 120,
-	}
-
-	local function F() return S.Bold and Enum.Font.GothamBold or Enum.Font.Code end
-
-	-- ===== GATE =====
-	local pg0 = LP:WaitForChild("PlayerGui")
-	if pg0:FindFirstChild("HamoGate") then pg0.HamoGate:Destroy() end
-	local G = Instance.new("ScreenGui")
-	G.Name = "HamoGate"
-	G.ResetOnSpawn = false
-	G.IgnoreGuiInset = true
-	G.DisplayOrder = 999999
-	G.Parent = pg0
-	local L = Instance.new("Frame")
-	L.Size = UDim2.fromScale(1, 1)
-	L.BackgroundColor3 = Color3.fromRGB(6, 5, 6)
-	L.BorderSizePixel = 0
-	L.Parent = G
-	local LT = Instance.new("TextLabel")
-	LT.Size = UDim2.new(1, 0, 0, 60)
-	LT.Position = UDim2.new(0, 0, 0.5, -30)
-	LT.BackgroundTransparency = 1
-	LT.Text = "hamo👻"
-	LT.TextColor3 = Color3.fromRGB(255, 92, 104)
-	LT.Font = Enum.Font.GothamBlack
-	LT.TextSize = 40
-	LT.Parent = L
-	local PF = Instance.new("Frame")
-	PF.Size = UDim2.fromOffset(250, 150)
-	PF.AnchorPoint = Vector2.new(0.5, 0.5)
-	PF.Position = UDim2.fromScale(0.5, 0.5)
-	PF.BackgroundColor3 = Color3.fromRGB(14, 10, 11)
-	PF.BorderSizePixel = 0
-	PF.Visible = false
-	PF.Parent = G
-	Instance.new("UICorner", PF).CornerRadius = UDim.new(0, 10)
-	local pst = Instance.new("UIStroke")
-	pst.Color = Color3.fromRGB(214, 32, 44)
-	pst.Thickness = 1.8
-	pst.Parent = PF
-	local PT = Instance.new("TextLabel")
-	PT.Size = UDim2.new(1, -16, 0, 32)
-	PT.Position = UDim2.fromOffset(8, 6)
-	PT.BackgroundTransparency = 1
-	PT.Text = "hamo👻"
-	PT.TextColor3 = Color3.fromRGB(255, 92, 104)
-	PT.Font = Enum.Font.GothamBlack
-	PT.TextSize = 20
-	PT.Parent = PF
-	local PB = Instance.new("TextBox")
-	PB.Size = UDim2.new(1, -28, 0, 32)
-	PB.Position = UDim2.fromOffset(14, 46)
-	PB.BackgroundColor3 = Color3.fromRGB(7, 6, 7)
-	PB.PlaceholderText = "Password..."
-	PB.Text = ""
-	PB.TextColor3 = Color3.fromRGB(236, 226, 228)
-	PB.Font = Enum.Font.Code
-	PB.TextSize = 14
-	PB.ClearTextOnFocus = false
-	PB.Parent = PF
-	Instance.new("UICorner", PB).CornerRadius = UDim.new(0, 7)
-	local PBt = Instance.new("TextButton")
-	PBt.Size = UDim2.new(1, -28, 0, 32)
-	PBt.Position = UDim2.fromOffset(14, 86)
-	PBt.BackgroundColor3 = Color3.fromRGB(92, 18, 24)
-	PBt.Text = "UNLOCK"
-	PBt.TextColor3 = Color3.fromRGB(255, 120, 130)
-	PBt.Font = Enum.Font.GothamBold
-	PBt.TextSize = 14
-	PBt.Parent = PF
-	Instance.new("UICorner", PBt).CornerRadius = UDim.new(0, 7)
-	local PE = Instance.new("TextLabel")
-	PE.Size = UDim2.new(1, -16, 0, 20)
-	PE.Position = UDim2.fromOffset(8, 122)
-	PE.BackgroundTransparency = 1
-	PE.Text = ""
-	PE.TextColor3 = Color3.fromRGB(255, 75, 105)
-	PE.Font = Enum.Font.Code
-	PE.TextSize = 12
-	PE.Parent = PF
-
-	local started = false
-	local function build()
-		if started then return end
-		started = true
-		if G and G.Parent then G:Destroy() end
-
-		local parentGui = LP:WaitForChild("PlayerGui")
-		if parentGui:FindFirstChild("HamoHubGui") then parentGui.HamoHubGui:Destroy() end
-
-		local conns = {}
-		local unloaded = false
-
-		local function drag(go, onClick, th, mt)
-			th = th or 4
-			local tg = mt or go
-			local dr, ds, sp, mv = false, Vector2.zero, UDim2.new(), false
-			local cn = {}
-			local function clr()
-				dr = false
-				for _, c in ipairs(cn) do c:Disconnect() end
-				table.clear(cn)
-			end
-			go.InputBegan:Connect(function(i)
-				if i.UserInputType ~= Enum.UserInputType.MouseButton1
-					and i.UserInputType ~= Enum.UserInputType.Touch then return end
-				dr = true; mv = false
-				ds = Vector2.new(i.Position.X, i.Position.Y)
-				sp = tg.Position
-				cn[#cn + 1] = UserInputService.InputChanged:Connect(function(c)
-					if not dr then return end
-					if c.UserInputType ~= Enum.UserInputType.MouseMovement
-						and c.UserInputType ~= Enum.UserInputType.Touch then return end
-					local d = Vector2.new(c.Position.X, c.Position.Y) - ds
-					if d.Magnitude > th then mv = true end
-					if mv then
-						tg.Position = UDim2.new(sp.X.Scale, sp.X.Offset + d.X, sp.Y.Scale, sp.Y.Offset + d.Y)
-					end
-				end)
-				cn[#cn + 1] = UserInputService.InputEnded:Connect(function(e)
-					if e.UserInputType ~= Enum.UserInputType.MouseButton1
-						and e.UserInputType ~= Enum.UserInputType.Touch then return end
-					local was = not mv
-					clr()
-					if was and onClick then onClick() end
-				end)
-			end)
-		end
-
-		local WATER_Y, WATER_T, WATER_S = -1.8, 12, 60
-		local water = Instance.new("Part")
-		water.Name = "HamoWaterPlatform"
-		water.Anchored = true
-		water.CanCollide = true
-		water.Transparency = 1
-		water.Size = Vector3.new(WATER_S, WATER_T, WATER_S)
-		water.Position = Vector3.new(0, -500, 0)
-		water.Parent = Workspace
-
-		local FK = {
-			"bomb","spike","chop","spring","kil","spin","bird","smoke","flame","ice","sand","dark",
-			"diamond","light","rubber","barrier","magma","quake","buddha","love","spider","sound",
-			"phoenix","portal","rumble","pain","blizzard","gravity","mammoth","trex","dough","shadow",
-			"venom","control","gas","spirit","leopard","kitsune","yeti","dragon"
-		}
-		local function isFruit(t)
-			if not t or not t:IsA("Tool") then return false end
-			if t:GetAttribute("FruitName") ~= nil or t:GetAttribute("IsFruit") == true then return true end
-			local l = string.lower(t.Name)
-			if string.find(l, "fruit", 1, true) then return true end
-			for _, k in ipairs(FK) do
-				if string.find(l, k, 1, true)
-					and not string.find(l, "talon", 1, true)
-					and not string.find(l, "storm", 1, true) then return true end
-			end
-			return false
-		end
-
-		local function bodyOf(ch)
-			if not ch then return nil end
-			return ch:FindFirstChild("UpperTorso") or ch:FindFirstChild("Torso")
-				or ch:FindFirstChild("HumanoidRootPart") or ch:FindFirstChild("Head")
-		end
-		local function teamCol(pl)
-			local t = pl.Team and string.lower(pl.Team.Name) or ""
-			if string.find(t, "marine", 1, true) then return Color3.fromRGB(56, 218, 255) end
-			return Color3.fromRGB(255, 42, 85)
-		end
-		local function clearEsp()
-			for _, pl in ipairs(Players:GetPlayers()) do
-				local b = pl.Character and bodyOf(pl.Character)
-				local e = b and b:FindFirstChild("HamoPlayerESP")
-				if e then pcall(function() e:Destroy() end) end
-			end
-		end
-		local function updEsp(myRoot)
-			if not S.EspP then clearEsp(); return end
-			if not myRoot then myRoot = LP.Character and LP.Character:FindFirstChild("HumanoidRootPart") end
-			for _, pl in ipairs(Players:GetPlayers()) do
-				if pl ~= LP and pl.Character then
-					local b = bodyOf(pl.Character)
-					local h = pl.Character:FindFirstChildOfClass("Humanoid")
-					local same = S.TeamChk and pl.Team == LP.Team
-					if b and h and h.Health > 0 and not same then
-						local bill = b:FindFirstChild("HamoPlayerESP")
-						if not bill then
-							bill = Instance.new("BillboardGui")
-							bill.Name = "HamoPlayerESP"
-							bill.Adornee = b
-							bill.Size = UDim2.new(0, 220, 0, 40)
-							bill.StudsOffset = Vector3.new(0, 2.7, 0)
-							bill.AlwaysOnTop = true
-							bill.MaxDistance = math.huge
-							bill.Parent = b
-							local lbl = Instance.new("TextLabel")
-							lbl.Name = "Label"
-							lbl.Size = UDim2.new(1, 0, 1, 0)
-							lbl.BackgroundTransparency = 1
-							lbl.TextStrokeTransparency = 0.2
-							lbl.Font = Enum.Font.Code
-							lbl.TextSize = 13
-							lbl.Parent = bill
-						end
-						local lbl = bill:FindFirstChild("Label")
-						if lbl then
-							lbl.TextColor3 = teamCol(pl)
-							if myRoot then
-								lbl.Text = string.format("👁 [ %s | %dm ]", pl.Name,
-									math.floor((myRoot.Position - b.Position).Magnitude))
-							else
-								lbl.Text = string.format("👁 [ %s ]", pl.Name)
-							end
-						end
-					elseif b and b:FindFirstChild("HamoPlayerESP") then
-						pcall(function() b.HamoPlayerESP:Destroy() end)
-					end
-				end
-			end
-		end
-		Players.PlayerRemoving:Connect(function(pl)
-			local b = pl.Character and bodyOf(pl.Character)
-			if b and b:FindFirstChild("HamoPlayerESP") then pcall(function() b.HamoPlayerESP:Destroy() end) end
-		end)
-
-		local targetPart = nil
-		local function aimActive() return (not unloaded) and S.AimBox and S.AimOn end
-		local function closestTarget()
-			local ch = LP.Character
-			local root = ch and ch:FindFirstChild("HumanoidRootPart")
-			if not root then return nil end
-			local best, bd = nil, S.AimDist
-			for _, pl in ipairs(Players:GetPlayers()) do
-				if pl ~= LP and pl.Character then
-					if not (S.TeamChk and pl.Team == LP.Team) then
-						local h = pl.Character:FindFirstChildOfClass("Humanoid")
-						local p = pl.Character:FindFirstChild(S.Part) or pl.Character:FindFirstChild("HumanoidRootPart")
-						if h and h.Health > 0 and p then
-							local d = (root.Position - p.Position).Magnitude
-							if d < bd then bd = d; best = p end
-						end
-					end
-				end
-			end
-			return best
-		end
-
-		pcall(function()
-			if hookmetamethod and getnamecallmethod then
-				local old
-				old = hookmetamethod(game, "__namecall", function(self, ...)
-					if unloaded then return old(self, ...) end
-					local m = getnamecallmethod()
-					if aimActive() and S.Silent and targetPart and targetPart.Parent
-						and (m == "FireServer" or m == "InvokeServer") then
-						local n = self.Name
-						if not (string.find(n, "Analytics", 1, true)
-							or string.find(n, "HumanoidActivity", 1, true)
-							or string.find(n, "Ping", 1, true)
-							or string.find(n, "Telemetry", 1, true)
-							or n == "Location"
-							or string.find(n, "BoatSnapshot", 1, true)) then
-							local args = { ... }
-							local tp = targetPart.Position
-							local cam = Workspace.CurrentCamera
-							local mod = false
-							for i = 1, #args do
-								local v = args[i]
-								local t = typeof(v)
-								if t == "CFrame" then
-									args[i] = CFrame.new(v.Position, tp); mod = true
-								elseif t == "Vector3" then
-									if cam and v.Magnitude > 0.5 and v.Magnitude < 1.5 then
-										args[i] = (tp - cam.CFrame.Position).Unit; mod = true
-									elseif v.Magnitude > 5 then
-										args[i] = tp; mod = true
-									end
-								end
-							end
-							if mod then return old(self, table.unpack(args)) end
-						end
-					end
-					return old(self, ...)
-				end)
-			end
-		end)
-
-		local lastBoatScan, boatSeat = 0, nil
-		local function updateBoat(ch)
-			if not S.BoatOn then return end
-			local h = ch and ch:FindFirstChildOfClass("Humanoid")
-			local root = ch and ch:FindFirstChild("HumanoidRootPart")
-			local seat = h and h.SeatPart
-			if not (seat and (seat:IsA("VehicleSeat") or seat:IsA("Seat"))) then
-				if not root then return end
-				local now = os.clock()
-				if now - lastBoatScan >= 1 then
-					lastBoatScan = now; boatSeat = nil
-					local boats = Workspace:FindFirstChild("Boats")
-					if boats then
-						for _, m in ipairs(boats:GetChildren()) do
-							local s = m:FindFirstChildWhichIsA("VehicleSeat", true) or m:FindFirstChildWhichIsA("Seat", true)
-							local p = m.PrimaryPart or s
-							if s and p and (p.Position - root.Position).Magnitude <= 30 then
-								boatSeat = s; break
-							end
-						end
-					end
-				end
-				seat = boatSeat
-			end
-			if not seat or not seat.Parent or not seat:IsA("VehicleSeat") then return end
-			local cap = math.clamp(S.BoatV, 0, MAX_BOAT)
-			seat.MaxSpeed = cap
-			local thr = (seat.ThrottleFloat ~= 0 and seat.ThrottleFloat) or seat.Throttle
-			if math.abs(thr) > 0.05 then
-				local look = seat.CFrame.LookVector
-				local dir = Vector3.new(look.X, 0, look.Z)
-				if dir.Magnitude > 0.001 then
-					dir = dir.Unit * thr
-					seat.AssemblyLinearVelocity = Vector3.new(dir.X * cap, seat.AssemblyLinearVelocity.Y, dir.Z * cap)
-				end
-			end
-		end
-
-		local function doAntiLag()
-			if S.AntiLag then return end
-			S.AntiLag = true
-			Lighting.GlobalShadows = false
-			Lighting.FogEnd = 9e9
-			task.spawn(function()
-				local q, i, n = { Workspace }, 1, 0
-				while i <= #q do
-					if unloaded then break end
-					local c = q[i]; i = i + 1
-					if c ~= Workspace then
-						if c:IsA("BasePart") then c.Material = Enum.Material.SmoothPlastic; c.Reflectance = 0
-						elseif c:IsA("Decal") or c:IsA("Texture") then c.Transparency = 1
-						elseif c:IsA("ParticleEmitter") or c:IsA("Trail") then c.Enabled = false end
-					end
-					if c == Workspace or c:IsA("Model") or c:IsA("Folder") or c:IsA("Tool") or c:IsA("BasePart") then
-						for _, ch in ipairs(c:GetChildren()) do q[#q + 1] = ch end
-					end
-					n = n + 1
-					if n % 400 == 0 then task.wait() end
-				end
-			end)
-		end
-
-		local BW = {
-			"dealer","gacha","shop","random","vendor","npc","quest","raid","mastery","awakening",
-			"title","boat","ship","island","boss","arena","door","tree","rock","water","ocean",
-			"spawn","mesh","cylinder"
-		}
-		local function blocked(t)
-			local l = " " .. string.lower(t or "") .. " "
-			for _, w in ipairs(BW) do
-				if string.find(l, " " .. w .. " ", 1, true) then return true end
-			end
-			return false
-		end
-		local function inNPC(o)
-			local c = o
-			while c and c ~= Workspace do
-				local n = string.lower(c.Name)
-				if n == "npcs" or blocked(n) then return true end
-				if c:IsA("Model") and c:FindFirstChildOfClass("Humanoid")
-					and not Players:GetPlayerFromCharacter(c) then return true end
-				c = c.Parent
-			end
-			return false
-		end
-		local function cleanFruit(r)
-			local n = tostring(r or "")
-			n = n:gsub("%s*[Ff][Rr][Uu][Ii][Tt]%s*", " ")
-			return (n:gsub("^%s+", ""):gsub("%s+$", ""))
-		end
-		local function fruitEntry(o)
-			if not o or not o.Parent or inNPC(o) then return nil end
-			local c = o
-			while c and c ~= Workspace do
-				if c:IsA("Backpack") or Players:GetPlayerFromCharacter(c) then return nil end
-				c = c.Parent
-			end
-			if o:IsA("Tool") then
-				local h = o:FindFirstChild("Handle")
-				if h and h:IsA("BasePart") and string.find(string.lower(o.Name), "fruit", 1, true) then
-					local cl = cleanFruit(o.Name)
-					if cl ~= "" and not blocked(cl) then return o, h, cl end
-				end
-			elseif o:IsA("Model") then
-				local raw = tostring(o:GetAttribute("FruitName") or o.Name)
-				if string.find(string.lower(raw), "fruit", 1, true) or o:GetAttribute("FruitName") ~= nil then
-					if o:FindFirstChildOfClass("Humanoid") then return nil end
-					local a = o.PrimaryPart or o:FindFirstChild("Handle") or o:FindFirstChildWhichIsA("BasePart")
-					local cl = cleanFruit(raw)
-					if a and cl ~= "" and not blocked(cl) then return o, a, cl end
-				end
-			end
-			return nil
-		end
-		local fTags, fConns = {}, {}
-		local function clearFruit()
-			for k, b in pairs(fTags) do
-				if b and b.Parent then b:Destroy() end
-				fTags[k] = nil
-			end
-		end
-		local function attachFruit(cont, anch, nm)
-			local bill = fTags[cont]
-			if not bill or not bill.Parent then
-				bill = Instance.new("BillboardGui")
-				bill.Name = "HamoFruit"
-				bill.Size = UDim2.new(0, 160, 0, 30)
-				bill.StudsOffset = Vector3.new(0, 2.3, 0)
-				bill.AlwaysOnTop = true
-				bill.Parent = cont
-				local lbl = Instance.new("TextLabel")
-				lbl.Name = "Label"
-				lbl.Size = UDim2.new(1, 0, 1, 0)
-				lbl.BackgroundTransparency = 1
-				lbl.TextColor3 = Color3.fromRGB(255, 90, 100)
-				lbl.TextStrokeTransparency = 0.2
-				lbl.TextSize = 15
-				lbl.Parent = bill
-				fTags[cont] = bill
-			end
-			bill.Adornee = anch
-			local lbl = bill:FindFirstChild("Label")
-			if lbl then lbl.Font = F(); lbl.Text = "🍎 " .. nm end
-		end
-		local function scanFruit()
-			if not S.EspF then return end
-			task.spawn(function()
-				local q, i, n = { Workspace }, 1, 0
-				while i <= #q do
-					if not S.EspF or unloaded then break end
-					local c = q[i]; i = i + 1
-					if c ~= Workspace and (c:IsA("Tool") or c:IsA("Model")) then
-						local co, a, nm = fruitEntry(c)
-						if co and a and nm then attachFruit(co, a, nm) end
-					end
-					if c == Workspace or c:IsA("Model") or c:IsA("Folder") or c:IsA("Tool") then
-						for _, ch in ipairs(c:GetChildren()) do q[#q + 1] = ch end
-					end
-					n = n + 1
-					if n % 400 == 0 then task.wait() end
-				end
-			end)
-		end
-		local function setFruit(on)
-			S.EspF = on
-			for _, c in ipairs(fConns) do c:Disconnect() end
-			table.clear(fConns)
-			if not on then clearFruit(); return end
-			fConns[#fConns + 1] = Workspace.DescendantAdded:Connect(function(o)
-				if o:IsA("Tool") or o:IsA("Model") then
-					task.defer(function()
-						if not S.EspF or unloaded then return end
-						local co, a, nm = fruitEntry(o)
-						if co and a and nm then attachFruit(co, a, nm) end
-					end)
-				end
-			end)
-			fConns[#fConns + 1] = Workspace.DescendantRemoving:Connect(function(o)
-				local b = fTags[o]
-				if b then
-					if b.Parent then b:Destroy() end
-					fTags[o] = nil
-				end
-			end)
-			task.spawn(scanFruit)
-		end
-
-		local P = {
-			Void = Color3.fromRGB(7, 6, 7), Card = Color3.fromRGB(17, 12, 13),
-			Hover = Color3.fromRGB(26, 15, 16), Active = Color3.fromRGB(40, 14, 16),
-			Head = Color3.fromRGB(12, 8, 9), G = Color3.fromRGB(214, 32, 44),
-			GB = Color3.fromRGB(255, 92, 104), GD = Color3.fromRGB(52, 8, 12),
-			C = Color3.fromRGB(255, 72, 86), CD = Color3.fromRGB(92, 18, 24),
-			TM = Color3.fromRGB(236, 226, 228), TMu = Color3.fromRGB(160, 140, 144),
-		}
-		local TH = {
-			{ b = Color3.fromRGB(214,32,44), br = Color3.fromRGB(255,92,104), d = Color3.fromRGB(52,8,12) },
-			{ b = Color3.fromRGB(198,156,86), br = Color3.fromRGB(238,204,132), d = Color3.fromRGB(122,88,42) },
-			{ b = Color3.fromRGB(56,218,255), br = Color3.fromRGB(170,240,255), d = Color3.fromRGB(18,110,150) },
-			{ b = Color3.fromRGB(255,66,92), br = Color3.fromRGB(255,150,165), d = Color3.fromRGB(140,22,42) },
-			{ b = Color3.fromRGB(255,105,180), br = Color3.fromRGB(255,180,215), d = Color3.fromRGB(150,45,100) },
-			{ b = Color3.fromRGB(168,110,255), br = Color3.fromRGB(215,185,255), d = Color3.fromRGB(90,50,150) },
-			{ b = Color3.fromRGB(80,140,255), br = Color3.fromRGB(170,200,255), d = Color3.fromRGB(40,80,160) },
-			{ b = Color3.fromRGB(80,220,130), br = Color3.fromRGB(170,255,200), d = Color3.fromRGB(35,120,70) },
-			{ b = Color3.fromRGB(255,150,60), br = Color3.fromRGB(255,205,150), d = Color3.fromRGB(150,80,25) },
-			{ b = Color3.fromRGB(220,228,235), br = Color3.fromRGB(255,255,255), d = Color3.fromRGB(140,150,160) },
-		}
-		local tTg = {}
-		local function frame(i, th, r, tr)
-			local c = Instance.new("UICorner"); c.CornerRadius = UDim.new(0, r or 8); c.Parent = i
-			local s = Instance.new("UIStroke"); s.Color = P.G; s.Thickness = th or 1.6
-			s.Transparency = tr or 0.15; s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border; s.Parent = i
-			local g = Instance.new("UIGradient")
-			g.Color = ColorSequence.new({
-				ColorSequenceKeypoint.new(0, P.GB),
-				ColorSequenceKeypoint.new(0.5, P.G),
-				ColorSequenceKeypoint.new(1, P.GD),
-			})
-			g.Rotation = 90; g.Parent = s
-			tTg[#tTg + 1] = { s = s, g = g }
-			return s
-		end
-		local function pulse(i, bs, pk, du)
-			if not i or not i.Parent then return end
-			TweenService:Create(i, TweenInfo.new(du * 0.4, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Size = pk }):Play()
-			task.delay(du * 0.4, function()
-				if i and i.Parent then
-					TweenService:Create(i, TweenInfo.new(du * 0.6, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Size = bs }):Play()
-				end
-			end)
-		end
-
-		local Gui = Instance.new("ScreenGui")
-		Gui.Name = "HamoHubGui"
-		Gui.ResetOnSpawn = false
-		Gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-		Gui.IgnoreGuiInset = true
-		Gui.Parent = parentGui
-
-		local function unload()
-			if unloaded then return end
-			unloaded = true
-			S.AimOn = false; S.AimBox = false; S.Silent = false
-			S.EspP = false; S.EspF = false; S.SpOn = false; S.JpOn = false
-			S.Fast = false; S.Prox = false
-			for _, c in ipairs(conns) do pcall(function() c:Disconnect() end) end
-			table.clear(conns)
-			local ch = LP.Character
-			local hum = ch and ch:FindFirstChildOfClass("Humanoid")
-			if hum then hum.WalkSpeed = 16; hum.UseJumpPower = false; hum.JumpHeight = 7.2 end
-			pcall(clearEsp)
-			pcall(clearFruit)
-			pcall(function() if water then water:Destroy() end end)
-			pcall(function() if Gui then Gui:Destroy() end end)
-			print("[HAMO] UNLOADED")
-		end
-
-		local boot = Instance.new("TextLabel")
-		boot.Size = UDim2.new(0, 220, 0, 30)
-		boot.Position = UDim2.new(0.5, -110, 0, 8)
-		boot.BackgroundTransparency = 1
-		boot.Text = "HAMO LOADED"
-		boot.TextColor3 = Color3.fromRGB(0, 255, 130)
-		boot.Font = Enum.Font.GothamBlack
-		boot.TextSize = 18
-		boot.ZIndex = 9999
-		boot.Parent = Gui
-		task.delay(3, function() if boot and boot.Parent then boot:Destroy() end end)
-
-		local Circle = Instance.new("Frame")
-		Circle.Name = "HamoCircle"
-		Circle.AnchorPoint = Vector2.new(0.5, 0.5)
-		Circle.Size = UDim2.new(0, 20, 0, 20)
-		Circle.BackgroundTransparency = 1
-		Circle.BorderSizePixel = 0
-		Circle.Visible = false
-		Circle.ZIndex = 998
-		Circle.Active = false
-		Circle.Parent = Gui
-		Instance.new("UICorner", Circle).CornerRadius = UDim.new(1, 0)
-		local cSt = Instance.new("UIStroke")
-		cSt.Color = P.C; cSt.Thickness = 1.4; cSt.Transparency = 0.05
-		cSt.ApplyStrokeMode = Enum.ApplyStrokeMode.Border; cSt.Parent = Circle
-
-		local Icon = Instance.new("ImageButton")
-		Icon.Name = "HamoIcon"
-		Icon.Size = UDim2.new(0, 56, 0, 56)
-		Icon.Position = UDim2.new(0, 14, 0.32, 0)
-		Icon.BackgroundColor3 = P.Void
-		Icon.AutoButtonColor = false
-		Icon.Active = true
-		Icon.Parent = Gui
-		frame(Icon, 2, 10, 0.05)
-		local IconLbl = Instance.new("TextLabel")
-		IconLbl.Size = UDim2.new(1, -6, 1, -6)
-		IconLbl.Position = UDim2.new(0, 3, 0, 3)
-		IconLbl.BackgroundTransparency = 1
-		IconLbl.TextColor3 = P.GB
-		IconLbl.Font = Enum.Font.GothamBlack
-		IconLbl.TextSize = 12
-		IconLbl.Text = "hamo👻"
-		IconLbl.Parent = Icon
-
-		local Main = Instance.new("Frame")
-		Main.Name = "MainFrame"
-		Main.Size = UDim2.new(0, 316, 0, 392)
-		Main.Position = UDim2.new(0, 80, 0.16, 0)
-		Main.BackgroundColor3 = P.Void
-		Main.BorderSizePixel = 0
-		Main.ClipsDescendants = true
-		Main.Visible = false
-		Main.Active = true
-		Main.Parent = Gui
-		frame(Main, 2, 11, 0.08)
-		drag(Main, nil, 8)
-
-		local Scale = Instance.new("UIScale")
-		Scale.Scale = 0.82
-		Scale.Parent = Main
-
-		local Head = Instance.new("Frame")
-		Head.Size = UDim2.new(1, -16, 0, 40)
-		Head.Position = UDim2.new(0, 8, 0, 6)
-		Head.BackgroundColor3 = P.Head
-		Head.ZIndex = 2
-		Head.Parent = Main
-		frame(Head, 1.6, 8, 0.1)
-		drag(Head, nil, 8, Main)
-
-		local Title = Instance.new("TextLabel")
-		Title.Size = UDim2.new(1, -100, 1, 0)
-		Title.Position = UDim2.new(0, 10, 0, 0)
-		Title.BackgroundTransparency = 1
-		Title.TextXAlignment = Enum.TextXAlignment.Left
-		Title.TextColor3 = P.GB
-		Title.Font = Enum.Font.GothamBlack
-		Title.TextSize = 14
-		Title.Text = "👻 HAMO"
-		Title.ZIndex = 3
-		Title.Parent = Head
-
-		local FontBtn = Instance.new("TextButton")
-		FontBtn.Size = UDim2.new(0, 48, 0, 26)
-		FontBtn.Position = UDim2.new(1, -84, 0.5, -13)
-		FontBtn.BackgroundColor3 = P.CD
-		FontBtn.TextColor3 = P.C
-		FontBtn.Font = Enum.Font.GothamBold
-		FontBtn.TextSize = 10
-		FontBtn.Text = "FONT"
-		FontBtn.ZIndex = 3
-		FontBtn.Parent = Head
-		frame(FontBtn, 1.1, 6, 0.25)
-
-		local CF = Instance.new("Frame")
-		CF.Size = UDim2.fromOffset(240, 124)
-		CF.AnchorPoint = Vector2.new(0.5, 0.5)
-		CF.Position = UDim2.fromScale(0.5, 0.5)
-		CF.BackgroundColor3 = Color3.fromRGB(22, 12, 14)
-		CF.BorderSizePixel = 0
-		CF.Visible = false
-		CF.ZIndex = 50
-		CF.Parent = Main
-		Instance.new("UICorner", CF).CornerRadius = UDim.new(0, 10)
-		local cfs = Instance.new("UIStroke")
-		cfs.Color = Color3.fromRGB(200, 40, 60)
-		cfs.Thickness = 1.5
-		cfs.Parent = CF
-		local ct = Instance.new("TextLabel")
-		ct.Size = UDim2.new(1, -16, 0, 40)
-		ct.Position = UDim2.fromOffset(8, 8)
-		ct.BackgroundTransparency = 1
-		ct.Text = "Unload script & close?"
-		ct.TextColor3 = Color3.fromRGB(245, 245, 245)
-		ct.TextWrapped = true
-		ct.Font = Enum.Font.GothamBold
-		ct.TextSize = 14
-		ct.ZIndex = 51
-		ct.Parent = CF
-		local function cbtn(txt, xs, bg, tc, fn)
-			local b = Instance.new("TextButton")
-			b.Size = UDim2.new(0.42, 0, 0, 36)
-			b.Position = UDim2.new(xs, 0, 1, -46)
-			b.BackgroundColor3 = bg
-			b.TextColor3 = tc
-			b.Text = txt
-			b.BorderSizePixel = 0
-			b.Font = Enum.Font.GothamBold
-			b.TextSize = 14
-			b.ZIndex = 51
-			b.Parent = CF
-			Instance.new("UICorner", b).CornerRadius = UDim.new(0, 8)
-			b.MouseButton1Click:Connect(fn)
-		end
-		cbtn("YAS", 0.06, Color3.fromRGB(155, 24, 38), Color3.new(1, 1, 1), unload)
-		cbtn("NO", 0.52, Color3.fromRGB(36, 36, 36), Color3.fromRGB(225, 225, 225), function() CF.Visible = false end)
-
-		local XBtn = Instance.new("TextButton")
-		XBtn.Size = UDim2.new(0, 26, 0, 26)
-		XBtn.Position = UDim2.new(1, -32, 0.5, -13)
-		XBtn.BackgroundColor3 = P.CD
-		XBtn.TextColor3 = P.C
-		XBtn.Font = Enum.Font.GothamBold
-		XBtn.TextSize = 15
-		XBtn.Text = "X"
-		XBtn.ZIndex = 3
-		XBtn.Parent = Head
-		frame(XBtn, 1.1, 6, 0.25)
-		XBtn.MouseButton1Click:Connect(function() CF.Visible = true end)
-
-		local Accent = Instance.new("Frame")
-		Accent.Size = UDim2.new(1, -16, 0, 2)
-		Accent.Position = UDim2.new(0, 8, 0, 49)
-		Accent.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-		Accent.BorderSizePixel = 0
-		Accent.ZIndex = 2
-		Accent.Parent = Main
-		Instance.new("UICorner", Accent).CornerRadius = UDim.new(1, 0)
-		local aG = Instance.new("UIGradient")
-		aG.Color = ColorSequence.new({
-			ColorSequenceKeypoint.new(0, P.G),
-			ColorSequenceKeypoint.new(0.5, P.C),
-			ColorSequenceKeypoint.new(1, P.G),
-		})
-		aG.Parent = Accent
-		task.spawn(function()
-			while Accent.Parent do
-				aG.Rotation = (aG.Rotation + 1) % 360
-				task.wait(0.03)
-			end
-		end)
-
-		local CBar = Instance.new("Frame")
-		CBar.Size = UDim2.new(1, -16, 0, 16)
-		CBar.Position = UDim2.new(0, 8, 0, 54)
-		CBar.BackgroundTransparency = 1
-		CBar.ZIndex = 3
-		CBar.Parent = Main
-
-		local qTitle, qState, qSt, atkInfo = nil, nil, nil, nil
-		local uiList = {}
-		local refreshTabs, refreshQuick, applyTheme
-
-		applyTheme = function(t)
-			P.G = t.b; P.GB = t.br; P.GD = t.d; P.C = t.br; P.CD = t.d
-			for _, x in ipairs(tTg) do
-				if x.s and x.s.Parent then
-					x.s.Color = t.b
-					if x.g and x.g.Parent then
-						x.g.Color = ColorSequence.new({
-							ColorSequenceKeypoint.new(0, t.br),
-							ColorSequenceKeypoint.new(0.5, t.b),
-							ColorSequenceKeypoint.new(1, t.d),
-						})
-					end
-				end
-			end
-			aG.Color = ColorSequence.new({
-				ColorSequenceKeypoint.new(0, t.b),
-				ColorSequenceKeypoint.new(0.5, t.br),
-				ColorSequenceKeypoint.new(1, t.b),
-			})
-			Title.TextColor3 = t.br
-			IconLbl.TextColor3 = t.br
-			if qTitle then qTitle.TextColor3 = t.br end
-			if atkInfo then atkInfo.TextColor3 = t.br end
-			cSt.Color = t.br
-			if refreshTabs then refreshTabs() end
-			if refreshQuick then refreshQuick() end
-			for _, fn in ipairs(uiList) do fn() end
-		end
-
-		for i, t in ipairs(TH) do
-			local d = Instance.new("TextButton")
-			d.Size = UDim2.new(0, 14, 0, 14)
-			d.Position = UDim2.new(0, (i - 1) * 18, 0.5, -7)
-			d.BackgroundColor3 = t.b
-			d.Text = ""
-			d.AutoButtonColor = false
-			d.ZIndex = 4
-			d.Parent = CBar
-			Instance.new("UICorner", d).CornerRadius = UDim.new(1, 0)
-			local st = Instance.new("UIStroke")
-			st.Color = t.br
-			st.Thickness = (i == 1) and 1.6 or 1.1
-			st.Transparency = (i == 1) and 0 or 0.5
-			st.Parent = d
-			d.MouseButton1Click:Connect(function()
-				applyTheme(t)
-				pulse(d, UDim2.new(0, 14, 0, 14), UDim2.new(0, 20, 0, 20), 0.18)
-			end)
-		end
-
-		local TabBar = Instance.new("Frame")
-		TabBar.Size = UDim2.new(1, -16, 0, 26)
-		TabBar.Position = UDim2.new(0, 8, 0, 74)
-		TabBar.BackgroundTransparency = 1
-		TabBar.ZIndex = 2
-		TabBar.Parent = Main
-
-		local function makeTab(txt, xs, ws)
-			local b = Instance.new("TextButton")
-			b.Size = UDim2.new(ws, -4, 1, 0)
-			b.Position = UDim2.new(xs, 2, 0, 0)
-			b.BackgroundColor3 = P.Card
-			b.TextColor3 = P.TMu
-			b.Font = Enum.Font.GothamBold
-			b.TextSize = 10
-			b.Text = txt
-			b.ZIndex = 3
-			b.Parent = TabBar
-			local st = frame(b, 1.1, 6, 0.45)
-			return b, st
-		end
-		local tabM, tabMS = makeTab("PVP", 0, 0.34)
-		local tabA, tabAS = makeTab("⚔ FAST ATK", 0.34, 0.33)
-		local tabS, tabSS = makeTab("⛵ SEA", 0.67, 0.33)
-
-		local function makePage()
-			local sf = Instance.new("ScrollingFrame")
-			sf.Size = UDim2.new(1, -16, 1, -110)
-			sf.Position = UDim2.new(0, 8, 0, 104)
-			sf.BackgroundTransparency = 1
-			sf.ScrollBarThickness = 3
-			sf.ScrollBarImageColor3 = P.C
-			sf.CanvasSize = UDim2.new(0, 0, 0, 0)
-			sf.ZIndex = 2
-			sf.Parent = Main
-			local lay = Instance.new("UIListLayout")
-			lay.Padding = UDim.new(0, 6)
-			lay.Parent = sf
-			lay:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
-				sf.CanvasSize = UDim2.new(0, 0, 0, lay.AbsoluteContentSize.Y + 8)
-			end)
-			return sf
-		end
-		local pageM = makePage()
-		local pageA = makePage()
-		local pageS = makePage()
-
-		refreshTabs = function()
-			pageM.Visible = S.Tab == "PVP"
-			pageA.Visible = S.Tab == "FAST"
-			pageS.Visible = S.Tab == "SEA"
-			local function paint(b, st, a)
-				b.Font = F()
-				b.BackgroundColor3 = a and P.Active or P.Card
-				b.TextColor3 = a and P.C or P.TMu
-				st.Color = a and P.C or P.G
-				st.Transparency = a and 0.15 or 0.55
-			end
-			paint(tabM, tabMS, S.Tab == "PVP")
-			paint(tabA, tabAS, S.Tab == "FAST")
-			paint(tabS, tabSS, S.Tab == "SEA")
-		end
-		tabM.MouseButton1Click:Connect(function() S.Tab = "PVP"; refreshTabs() end)
-		tabA.MouseButton1Click:Connect(function() S.Tab = "FAST"; refreshTabs() end)
-		tabS.MouseButton1Click:Connect(function() S.Tab = "SEA"; refreshTabs() end)
-
-		local QBox = Instance.new("TextButton")
-		QBox.Name = "HamoQuickBox"
-		QBox.Size = UDim2.new(0, 90, 0, 52)
-		QBox.Position = UDim2.new(0.84, 0, 0.36, 0)
-		QBox.BackgroundColor3 = P.Void
-		QBox.Text = ""
-		QBox.AutoButtonColor = false
-		QBox.Visible = false
-		QBox.ZIndex = 30
-		QBox.Active = true
-		QBox.Parent = Gui
-		qSt = frame(QBox, 1.5, 8, 0.15)
-
-		qTitle = Instance.new("TextLabel")
-		qTitle.Size = UDim2.new(1, -6, 0, 18)
-		qTitle.Position = UDim2.new(0, 3, 0, 4)
-		qTitle.BackgroundTransparency = 1
-		qTitle.TextColor3 = P.GB
-		qTitle.TextSize = 10
-		qTitle.ZIndex = 31
-		qTitle.Parent = QBox
-
-		qState = Instance.new("TextLabel")
-		qState.Size = UDim2.new(1, -6, 0, 18)
-		qState.Position = UDim2.new(0, 3, 0, 24)
-		qState.BackgroundTransparency = 1
-		qState.Font = Enum.Font.GothamBold
-		qState.TextSize = 10
-		qState.ZIndex = 31
-		qState.Parent = QBox
-
-		refreshQuick = function()
-			QBox.Visible = S.AimBox and (not unloaded)
-			qTitle.Font = F()
-			qTitle.Text = "🎯 AIMBOT"
-			local on = S.AimOn
-			qState.Text = on and "● ON" or "○ OFF"
-			qState.TextColor3 = on and P.C or Color3.fromRGB(255, 75, 105)
-			QBox.BackgroundColor3 = on and P.Active or Color3.fromRGB(26, 12, 16)
-			qSt.Color = on and P.C or Color3.fromRGB(255, 75, 105)
-		end
-
-		drag(QBox, function()
-			S.AimOn = not S.AimOn
-			refreshQuick()
-			pulse(QBox, UDim2.new(0, 90, 0, 52), UDim2.new(0, 98, 0, 58), 0.2)
-		end, 5)
-
-		local open, busy = false, false
-		local function setOpen(o)
-			if busy or open == o then return end
-			busy = true; open = o
-			if o then
-				Main.Visible = true
-				Main.BackgroundTransparency = 0.75
-				Scale.Scale = 0.75
-				TweenService:Create(Scale, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
-				TweenService:Create(Main, TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { BackgroundTransparency = 0 }):Play()
-				task.delay(0.36, function() busy = false end)
-			else
-				TweenService:Create(Scale, TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.In), { Scale = 0.8 }):Play()
-				local f = TweenService:Create(Main, TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { BackgroundTransparency = 0.9 })
-				f:Play()
-				f.Completed:Connect(function()
-					if not open then Main.Visible = false end
-					busy = false
-				end)
-			end
-		end
-		drag(Icon, function() setOpen(not open) end, 6)
-
-		local function pill(parent, init, onT)
-			local p = Instance.new("TextButton")
-			p.Size = UDim2.new(0, 50, 0, 22)
-			p.Position = UDim2.new(1, -58, 0.5, -11)
-			p.Text = ""
-			p.AutoButtonColor = false
-			p.ZIndex = 4
-			p.Parent = parent
-			frame(p, 1.1, 999, 0.25)
-			local kn = Instance.new("Frame")
-			kn.Size = UDim2.new(0, 16, 0, 16)
-			kn.Position = UDim2.new(0, 3, 0.5, -8)
-			kn.BackgroundColor3 = P.TM
-			kn.ZIndex = 5
-			kn.Parent = p
-			Instance.new("UICorner", kn).CornerRadius = UDim.new(1, 0)
-			local st = init or false
-			local function paint(v)
-				st = v
-				p.BackgroundColor3 = v and P.C or Color3.fromRGB(28, 36, 44)
-				kn.BackgroundColor3 = v and Color3.fromRGB(240, 250, 255) or P.TM
-				local pos = v and UDim2.new(1, -19, 0.5, -8) or UDim2.new(0, 3, 0.5, -8)
-				TweenService:Create(kn, TweenInfo.new(0.2, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Position = pos }):Play()
-			end
-			paint(st)
-			p.MouseButton1Click:Connect(function()
-				st = not st
-				paint(st)
-				if onT then onT(st) end
-			end)
-			return paint
-		end
-
-		local function row(parent, label, defVal, init, hasBox, onT, onI, getter)
-			local r = Instance.new("Frame")
-			r.Size = UDim2.new(1, -4, 0, 36)
-			r.BackgroundColor3 = P.Card
-			r.ZIndex = 3
-			r.Parent = parent
-			frame(r, 1.2, 7, 0.25)
-			local b = Instance.new("TextButton")
-			b.Size = UDim2.new(1, hasBox and -126 or -66, 1, 0)
-			b.Position = UDim2.new(0, 8, 0, 0)
-			b.BackgroundTransparency = 1
-			b.TextXAlignment = Enum.TextXAlignment.Left
-			b.TextColor3 = P.TM
-			b.TextSize = 11
-			b.ZIndex = 4
-			b.Parent = r
-			local box = nil
-			if hasBox then
-				box = Instance.new("TextBox")
-				box.Size = UDim2.new(0, 50, 0, 22)
-				box.Position = UDim2.new(1, -116, 0.5, -11)
-				box.BackgroundColor3 = P.Void
-				box.TextColor3 = P.C
-				box.TextSize = 11
-				box.Text = tostring(defVal)
-				box.ClearTextOnFocus = false
-				box.ZIndex = 4
-				box.Parent = r
-				frame(box, 1, 6, 0.45)
-				box.FocusLost:Connect(function()
-					local n = tonumber(box.Text)
-					if n and onI then onI(n) end
-				end)
-			end
-			local st = init or false
-			local paintP = pill(r, st, function(v)
-				st = v
-				onT(v)
-				for _, fn in ipairs(uiList) do fn() end
-			end)
-			local hover = false
-			local function paint()
-				if getter then st = getter() end
-				b.Font = F()
-				b.Text = label
-				b.TextColor3 = st and P.C or P.TM
-				r.BackgroundColor3 = st and P.Active or (hover and P.Hover or P.Card)
-				paintP(st)
-				if box then box.Font = F(); box.TextColor3 = P.C end
-			end
-			b.MouseEnter:Connect(function() hover = true; paint() end)
-			b.MouseLeave:Connect(function() hover = false; paint() end)
-			b.MouseButton1Click:Connect(function()
-				st = not st
-				onT(st)
-				paint()
-				pulse(r, UDim2.new(1, -4, 0, 36), UDim2.new(1, -4, 0, 40), 0.18)
-			end)
-			paint()
-			uiList[#uiList + 1] = paint
-			return paint, box
-		end
-
-		local function presets(parent, list, getter, onSel)
-			local r = Instance.new("Frame")
-			r.Size = UDim2.new(1, -4, 0, 26)
-			r.BackgroundTransparency = 1
-			r.ZIndex = 3
-			r.Parent = parent
-			local btns = {}
-			local n = #list
-			local gap = 5
-			local total = gap * (n - 1)
-			for i, v in ipairs(list) do
-				local b = Instance.new("TextButton")
-				b.Size = UDim2.new(1 / n, -total / n, 1, 0)
-				b.Position = UDim2.new((i - 1) / n, (i - 1) * (gap / n), 0, 0)
-				b.BackgroundColor3 = P.Card
-				b.TextColor3 = P.TMu
-				b.Font = Enum.Font.Code
-				b.TextSize = 11
-				b.Text = "⚡ " .. tostring(v)
-				b.ZIndex = 4
-				b.Parent = r
-				local st = frame(b, 1, 6, 0.45)
-				btns[#btns + 1] = { b = b, st = st, v = v }
-				b.MouseButton1Click:Connect(function()
-					onSel(v)
-					pulse(b, b.Size, UDim2.new(b.Size.X.Scale, b.Size.X.Offset, 0, 30), 0.16)
-				end)
-			end
-			local function paint()
-				local cur = getter()
-				for _, x in ipairs(btns) do
-					local a = cur == x.v
-					x.b.BackgroundColor3 = a and P.Active or P.Card
-					x.b.TextColor3 = a and P.C or P.TMu
-					x.st.Color = a and P.C or P.G
-					x.st.Transparency = a and 0.15 or 0.55
-				end
-			end
-			paint()
-			uiList[#uiList + 1] = paint
-			return paint
-		end
-
-		local function slider(parent, label, minV, maxV, step, initV, fmt, onChange)
-			local h = 56
-			local r = Instance.new("Frame")
-			r.Size = UDim2.new(1, -4, 0, h)
-			r.BackgroundColor3 = P.Card
-			r.ZIndex = 3
-			r.Parent = parent
-			frame(r, 1.2, 7, 0.25)
-			local lbl = Instance.new("TextLabel")
-			lbl.Size = UDim2.new(1, -74, 0, 18)
-			lbl.Position = UDim2.fromOffset(8, 5)
-			lbl.BackgroundTransparency = 1
-			lbl.Text = fmt(initV)
-			lbl.TextColor3 = P.TM
-			lbl.Font = Enum.Font.Code
-			lbl.TextSize = 11
-			lbl.TextXAlignment = Enum.TextXAlignment.Left
-			lbl.ZIndex = 4
-			lbl.Parent = r
-			local rb = Instance.new("TextButton")
-			rb.Size = UDim2.new(0, 56, 0, h - 12)
-			rb.Position = UDim2.new(1, -60, 0, 6)
-			rb.BackgroundColor3 = Color3.fromRGB(38, 18, 22)
-			rb.Text = "Restart"
-			rb.TextColor3 = Color3.fromRGB(255, 165, 175)
-			rb.Font = Enum.Font.GothamBold
-			rb.TextSize = 11
-			rb.ZIndex = 4
-			rb.Parent = r
-			frame(rb, 1, 7, 0.35)
-			local hit = Instance.new("TextButton")
-			hit.Size = UDim2.new(1, -72, 0, h - 24)
-			hit.Position = UDim2.fromOffset(8, 22)
-			hit.BackgroundTransparency = 1
-			hit.Text = ""
-			hit.AutoButtonColor = false
-			hit.ZIndex = 4
-			hit.Parent = r
-			local bg = Instance.new("Frame")
-			bg.Size = UDim2.new(1, 0, 0, 10)
-			bg.Position = UDim2.new(0, 0, 0.5, -5)
-			bg.BackgroundColor3 = Color3.fromRGB(38, 38, 38)
-			bg.ZIndex = 4
-			bg.Parent = hit
-			Instance.new("UICorner", bg).CornerRadius = UDim.new(1, 0)
-			local fill = Instance.new("Frame")
-			fill.BackgroundColor3 = P.C
-			fill.ZIndex = 5
-			fill.Parent = bg
-			Instance.new("UICorner", fill).CornerRadius = UDim.new(1, 0)
-			local knob = Instance.new("Frame")
-			knob.Size = UDim2.fromOffset(16, 18)
-			knob.AnchorPoint = Vector2.new(0.5, 0.5)
-			knob.BackgroundColor3 = Color3.new(1, 1, 1)
-			knob.ZIndex = 6
-			knob.Parent = bg
-			Instance.new("UICorner", knob).CornerRadius = UDim.new(0, 5)
-			local function setV(val)
-				local sn = math.floor((val - minV) / step + 0.5) * step + minV
-				sn = math.clamp(tonumber(string.format("%.4f", sn)), minV, maxV)
-				local fr = (sn - minV) / (maxV - minV)
-				fill.Size = UDim2.new(fr, 0, 1, 0)
-				knob.Position = UDim2.new(fr, 0, 0.5, 0)
-				lbl.Text = fmt(sn)
-				onChange(sn)
-			end
-			rb.MouseButton1Click:Connect(function() setV(initV) end)
-			local sliding = false
-			local function fromX(x)
-				local aw = bg.AbsoluteSize.X
-				if aw <= 0 then return end
-				setV(minV + math.clamp((x - bg.AbsolutePosition.X) / aw, 0, 1) * (maxV - minV))
-			end
-			hit.InputBegan:Connect(function(i)
-				if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
-					sliding = true
-					fromX(i.Position.X)
-				end
-			end)
-			conns[#conns + 1] = UserInputService.InputChanged:Connect(function(i)
-				if sliding and (i.UserInputType == Enum.UserInputType.MouseMovement or i.UserInputType == Enum.UserInputType.Touch) then
-					fromX(i.Position.X)
-				end
-			end)
-			conns[#conns + 1] = UserInputService.InputEnded:Connect(function(i)
-				if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
-					sliding = false
-				end
-			end)
-			uiList[#uiList + 1] = function() fill.BackgroundColor3 = P.C end
-			setV(initV)
-			return setV
-		end
-
-		local function resetSp()
-			local h = LP.Character and LP.Character:FindFirstChildOfClass("Humanoid")
-			if h then h.WalkSpeed = 16 end
-		end
-		local function resetJp()
-			local h = LP.Character and LP.Character:FindFirstChildOfClass("Humanoid")
-			if h then h.UseJumpPower = false; h.JumpHeight = 7.2 end
-		end
-
-		local spPaint, spBox, jpPaint, jpBox, spPre, jpPre
-		local function syncSp(v)
-			S.SpV = v
-			if spBox then spBox.Text = tostring(v) end
-			if spPaint then spPaint() end
-			if spPre then spPre() end
-		end
-		local function syncJp(v)
-			S.JpV = v
-			if jpBox then jpBox.Text = tostring(v) end
-			if jpPaint then jpPaint() end
-			if jpPre then jpPre() end
-		end
-
-		spPaint, spBox = row(pageM, "⚡ SPEED", S.SpV, S.SpOn, true,
-			function(v) S.SpOn = v; if not v then resetSp() end end,
-			function(n) if ALLOW_SP[n] then syncSp(n) elseif spBox then spBox.Text = tostring(S.SpV) end end)
-		spPre = presets(pageM, SPEEDS, function() return S.SpV end,
-			function(v) S.SpOn = true; syncSp(v) end)
-
-		jpPaint, jpBox = row(pageM, "🦘 JUMP", S.JpV, S.JpOn, true,
-			function(v) S.JpOn = v; if not v then resetJp() end end,
-			function(n) if ALLOW_JP[n] then syncJp(n) elseif jpBox then jpBox.Text = tostring(S.JpV) end end)
-		jpPre = presets(pageM, JUMPS, function() return S.JpV end,
-			function(v) S.JpOn = true; syncJp(v) end)
-
-		row(pageM, "👁 ESP PLAYERS", nil, S.EspP, false, function(v)
-			S.EspP = v
-			updEsp()
-		end)
-		row(pageM, "🍎 ESP FRUITS", nil, S.EspF, false, function(v) setFruit(v) end)
-		row(pageM, "🌊 WATER WALK", nil, S.Water, false, function(v) S.Water = v end)
-		row(pageM, "⚙ ANTI LAG", nil, S.AntiLag, false, function(v)
-			if v then doAntiLag() else S.AntiLag = false end
-		end, nil, function() return S.AntiLag end)
-
-		local aimRow = row(pageM, "🎯 AIMBOT", nil, S.AimBox, false, function(v)
-			S.AimBox = v
-			S.AimOn = v
-			refreshQuick()
-		end, nil, function() return S.AimBox end)
-
-		slider(pageM, "AIM DIST", 50, 3000, 50, S.AimDist,
-			function(v) return string.format("🎯 AIM DIST: %d / 3000", v) end,
-			function(v) S.AimDist = v end)
-
-		atkInfo = Instance.new("TextLabel")
-		atkInfo.Size = UDim2.new(1, -4, 0, 20)
-		atkInfo.BackgroundTransparency = 1
-		atkInfo.Text = "⚔ Swords & Guns only — Fruits excluded"
-		atkInfo.TextColor3 = P.C
-		atkInfo.Font = Enum.Font.Code
-		atkInfo.TextSize = 10
-		atkInfo.TextXAlignment = Enum.TextXAlignment.Center
-		atkInfo.ZIndex = 3
-		atkInfo.Parent = pageA
-		uiList[#uiList + 1] = function() atkInfo.TextColor3 = P.C end
-
-		row(pageA, "⚔ FAST ATTACK", nil, S.Fast, false, function(v) S.Fast = v end)
-		row(pageA, "🎯 MULTI TARGET", nil, S.Multi, false, function(v) S.Multi = v end)
-		row(pageA, "📍 AUTO PROX", nil, S.Prox, false, function(v) S.Prox = v end)
-		row(pageA, "🧭 AUTO FACE", nil, S.Face, false, function(v) S.Face = v end)
-
-		slider(pageA, "DELAY", 0.02, 0.50, 0.01, S.Delay,
-			function(v) return string.format("⚔ DELAY: %.2fs / 0.50", v) end,
-			function(v) S.Delay = v end)
-		slider(pageA, "RANGE", 10, 300, 5, S.Range,
-			function(v) return string.format("⚔ RANGE: %d / 300", v) end,
-			function(v) S.Range = v end)
-
-		row(pageS, "⛵ BOAT SPEED", nil, S.BoatOn, false, function(v) S.BoatOn = v end)
-		slider(pageS, "BOAT", 0, MAX_BOAT, 1, S.BoatV,
-			function(v) return string.format("⛵ BOAT: %d / %d", math.floor(v + 0.5), MAX_BOAT) end,
-			function(v) S.BoatV = math.floor(v + 0.5) end)
-
-		uiList[#uiList + 1] = function()
-			XBtn.BackgroundColor3 = P.CD
-			XBtn.TextColor3 = P.C
-		end
-
-		local rayP = RaycastParams.new()
-		pcall(function() rayP.FilterType = Enum.RaycastFilterType.Exclude end)
-		pcall(function()
-			if rayP.FilterType ~= Enum.RaycastFilterType.Exclude then
-				rayP.FilterType = Enum.RaycastFilterType.Blacklist
-			end
-		end)
-		local lastScan, lastRay, lastWat, lastEsp = 0, 0, 0, 0
-		local blockedHit = false
-		local lastAtk, tIdx = 0, 0
-		local atkCache = {}
-
-		conns[#conns + 1] = RunService.RenderStepped:Connect(function()
-			if unloaded then return end
-			local ch = LP.Character
-			local hum = ch and ch:FindFirstChildOfClass("Humanoid")
-			local root = ch and ch:FindFirstChild("HumanoidRootPart")
-			Camera = Workspace.CurrentCamera
-			local now = os.clock()
-
-			if now - lastWat > 0.05 then
-				lastWat = now
-				if S.Water and root then
-					if root.Position.Y > WATER_Y + 0.5 then
-						water.CanCollide = true
-						water.Position = Vector3.new(root.Position.X, WATER_Y - (WATER_T / 2), root.Position.Z)
-					else
-						water.CanCollide = false
-						water.Position = Vector3.new(0, -500, 0)
-					end
-				else
-					water.CanCollide = false
-					water.Position = Vector3.new(0, -500, 0)
-				end
-			end
-
-			if hum and root then
-				if S.SpOn then
-					local des = ALLOW_SP[S.SpV] and S.SpV or 100
-					if now - lastRay > 0.05 then
-						lastRay = now
-						rayP.FilterDescendantsInstances = { ch, water }
-						local dir = hum.MoveDirection
-						blockedHit = false
-						if dir.Magnitude > 0.05 then
-							local hitR = Workspace:Raycast(root.Position, dir.Unit * 2.5, rayP)
-							if hitR and hitR.Distance < 1.9 then blockedHit = true end
-						end
-					end
-					if blockedHit then
-						hum.WalkSpeed = 16
-						local v = root.AssemblyLinearVelocity
-						root.AssemblyLinearVelocity = Vector3.new(0, v.Y, 0)
-					else
-						hum.WalkSpeed = des
-					end
-				end
-				if S.JpOn then
-					local jp = ALLOW_JP[S.JpV] and S.JpV or 100
-					hum.UseJumpPower = true
-					hum.JumpPower = jp
-				end
-			end
-
-			if now - lastScan > 0.15 then
-				lastScan = now
-				targetPart = closestTarget()
-			end
-			if targetPart and not targetPart.Parent then targetPart = nil end
-
-			if not aimActive() or not targetPart or not targetPart.Parent then
-				if Circle.Visible then Circle.Visible = false end
-			else
-				local cam = Workspace.CurrentCamera
-				if cam then
-					local tv, ton = cam:WorldToViewportPoint(targetPart.Position)
-					if ton then
-						Circle.Visible = true
-						Circle.Position = UDim2.new(0, tv.X, 0, tv.Y)
-					else
-						Circle.Visible = false
-					end
-				else
-					Circle.Visible = false
-				end
-			end
-
-			if S.EspP and now - lastEsp >= 0.45 then
-				lastEsp = now
-				pcall(updEsp, root)
-			end
-		end)
-
-		conns[#conns + 1] = RunService.Heartbeat:Connect(function()
-			if unloaded then return end
-			local ch = LP.Character
-			local root = ch and ch:FindFirstChild("HumanoidRootPart")
-			local hum = ch and ch:FindFirstChildOfClass("Humanoid")
-			if not ch or not root or not hum or hum.Health <= 0 then return end
-
-			pcall(updateBoat, ch)
-
-			local tool = ch:FindFirstChildOfClass("Tool")
-			if not tool or isFruit(tool) or not (S.Fast or S.Prox) then return end
-			local now = os.clock()
-			if now - lastAtk < S.Delay then return end
-
-			local enemies = Workspace:FindFirstChild("Enemies")
-			if not enemies then return end
-			local list = {}
-			for _, m in ipairs(enemies:GetChildren()) do
-				local eh = m:FindFirstChildOfClass("Humanoid")
-				local hrp = m:FindFirstChild("HumanoidRootPart")
-				if eh and hrp and eh.Health > 0 then
-					local d = (hrp.Position - root.Position).Magnitude
-					if d <= S.Range then list[#list + 1] = { m, hrp, d } end
-				end
-			end
-			if #list == 0 then return end
-
-			lastAtk = now
-			table.sort(list, function(a, b) return a[3] < b[3] end)
-			tIdx = (tIdx % math.min(#list, S.MaxT)) + 1
-			local focus = S.Multi and list[tIdx] or list[1]
-
-			if S.Face and focus then
-				root.CFrame = CFrame.lookAt(root.Position, Vector3.new(focus[2].Position.X, root.Position.Y, focus[2].Position.Z))
-			end
-
-			local net = ReplicatedStorage:FindFirstChild("Modules")
-			net = net and net:FindFirstChild("Net")
-			if net then
-				local regAtk = net:FindFirstChild("RE/RegisterAttack")
-				local regHit = net:FindFirstChild("RE/RegisterHit")
-				if regAtk then pcall(function() regAtk:FireServer(0) end) end
-				if regHit then
-					table.clear(atkCache)
-					local lim = math.min(#list, S.MaxT)
-					for i = 1, lim do atkCache[i] = { list[i][1], list[i][2] } end
-					if S.Multi then
-						for i = 1, lim do
-							pcall(function() regHit:FireServer(list[i][2], atkCache) end)
-						end
-					else
-						pcall(function() regHit:FireServer(focus[2], { { focus[1], focus[2] } }) end)
-					end
-				end
-			end
-
-			if not UserInputService.TouchEnabled then
-				if type(mouse1click) == "function" then pcall(mouse1click) end
-				if vim then
-					pcall(function()
-						local vp = (Camera and Camera.ViewportSize) or Vector2.new(800, 600)
-						vim:SendMouseButtonEvent(vp.X * 0.5, vp.Y * 0.5, 0, true, game, 1)
-						vim:SendMouseButtonEvent(vp.X * 0.5, vp.Y * 0.5, 0, false, game, 1)
-					end)
-				end
-			end
-			pcall(function() tool:Activate() end)
-		end)
-
-		FontBtn.MouseButton1Click:Connect(function()
-			S.Bold = not S.Bold
-			Title.Font = F()
-			refreshTabs()
-			for _, fn in ipairs(uiList) do fn() end
-			refreshQuick()
-			if S.EspP then updEsp() end
-		end)
-
-		refreshTabs()
-		refreshQuick()
-		setOpen(true)
-	end
-
-	local function tryPass()
-		if PB.Text == "p.s6k" then
-			PE.Text = ""
-			build()
-		else
-			PE.Text = "Wrong password!"
-			PB.Text = ""
-		end
-	end
-	PBt.MouseButton1Click:Connect(tryPass)
-	PB.FocusLost:Connect(function(enter)
-		if enter then tryPass() end
-	end)
-	task.delay(1.2, function()
-		if not G or not G.Parent then return end
-		L.Visible = false
-		PF.Visible = true
-		pcall(function() PB:CaptureFocus() end)
-	end)
-end
-
-local ok, err = pcall(main)
-if ok then
-	print("[HAMO] LOADED OK")
-else
-	warn("[HAMO ERROR] " .. tostring(err))
-end
+-- HAMO protected loader
+-- Obfuscated payload; requires an executor environment that supports loadstring.
+
+local __payload = table.concat({
+    "B5B8ACAAB569AFBEB7ACBDB2B8B769B6AAB2B771725352B9BBB2B7BD716BA4918A9698A669BCBDAABBBDB2B7B07777776B725352B5B8ACAAB56999B5" ..
+    "AAC2AEBBBC698669B0AAB6AE8390AEBD9CAEBBBFB2ACAE716B99B5AAC2AEBBBC6B725352B5B8ACAAB5699BAEB9B5B2ACAABDAEAD9CBDB8BBAAB0AE69" ..
+    "8669B0AAB6AE8390AEBD9CAEBBBFB2ACAE716B9BAEB9B5B2ACAABDAEAD9CBDB8BBAAB0AE6B725352B5B8ACAAB5699BBEB79CAEBBBFB2ACAE698669B0" ..
+    "AAB6AE8390AEBD9CAEBBBFB2ACAE716B9BBEB79CAEBBBFB2ACAE6B725352B5B8ACAAB5699DC0AEAEB79CAEBBBFB2ACAE698669B0AAB6AE8390AEBD9C" ..
+    "AEBBBFB2ACAE716B9DC0AEAEB79CAEBBBFB2ACAE6B725352B5B8ACAAB5699EBCAEBB92B7B9BEBD9CAEBBBFB2ACAE698669B0AAB6AE8390AEBD9CAEBB" ..
+    "BFB2ACAE716B9EBCAEBB92B7B9BEBD9CAEBBBFB2ACAE6B725352B5B8ACAAB569A0B8BBB4BCB9AAACAE698669B0AAB6AE8390AEBD9CAEBBBFB2ACAE71" ..
+    "6BA0B8BBB4BCB9AAACAE6B725352B5B8ACAAB56995B2B0B1BDB2B7B0698669B0AAB6AE8390AEBD9CAEBBBFB2ACAE716B95B2B0B1BDB2B7B06B725352" ..
+    "B5B8ACAAB569959969866999B5AAC2AEBBBC7795B8ACAAB599B5AAC2AEBB5352B5B8ACAAB5698CAAB6AEBBAA698669A0B8BBB4BCB9AAACAE778CBEBB" ..
+    "BBAEB7BD8CAAB6AEBBAA5352B5B8ACAAB569BFB2B6698669B7B2B55352B9ACAAB5B571AFBEB7ACBDB2B8B7717269BFB2B6698669B0AAB6AE8390AEBD" ..
+    "9CAEBBBFB2ACAE716B9FB2BBBDBEAAB592B7B9BEBD96AAB7AAB0AEBB6B7269AEB7AD72535352B5B8ACAAB569968AA1A88B988A9D6986697E79795352" ..
+    "B5B8ACAAB5699C998E8E8D9C698669C4697A797975697B797975697C797969C65352B5B8ACAAB569939E96999C698669C4697A797975697B79797569" ..
+    "7C797969C65352B5B8ACAAB5698A959598A0A89C99698669C469A47A7979A6698669BDBBBEAE7569A47B7979A6698669BDBBBEAE7569A47C7979A669" ..
+    "8669BDBBBEAE69C65352B5B8ACAAB5698A959598A0A89399698669C469A47A7979A6698669BDBBBEAE7569A47B7979A6698669BDBBBEAE7569A47C79" ..
+    "79A6698669BDBBBEAE69C6535352B5B8ACAAB5699C698669C45352528BB8B5AD698669AFAAB5BCAE75699CB998B7698669AFAAB5BCAE75699CB99F69" ..
+    "86697A7979756993B998B7698669AFAAB5BCAE756993B99F6986697A797975535252A0AABDAEBB698669BDBBBEAE75698EBCB999698669AFAAB5BCAE" ..
+    "75698EBCB98F698669AFAAB5BCAE75698AB2B68BB8C1698669AFAAB5BCAE75698AB2B698B7698669AFAAB5BCAE755352528AB2B68DB2BCBD69866981" ..
+    "797975698AB7BDB295AAB0698669AFAAB5BCAE75699DAAAB6986696B999F996B75699CB2B5AEB7BD698669BDBBBEAE75699DAEAAB68CB1B4698669AF" ..
+    "AAB5BCAE7553525299AABBBD6986696B91AEAAAD6B75698FAABCBD698669AFAAB5BCAE756999BBB8C1698669BDBBBEAE756996BEB5BDB2698669BDBB" ..
+    "BEAE75698FAAACAE698669AFAAB5BCAE755352528DAEB5AAC26986697977797F75699BAAB7B0AE698669807E756996AAC19D6986697A7B75698BB8AA" ..
+    "BD98B7698669AFAAB5BCAE75698BB8AABD9F6986697A7B79755352C6535352B5B8ACAAB569AFBEB7ACBDB2B8B7698F717269BBAEBDBEBBB7699C778B" ..
+    "B8B5AD69AAB7AD698EB7BEB6778FB8B7BD7790B8BDB1AAB68BB8B5AD69B8BB698EB7BEB6778FB8B7BD778CB8ADAE69AEB7AD53535276766986868686" ..
+    "8669908A9D8E6986868686865352B5B8ACAAB569B9B079698669959983A0AAB2BD8FB8BB8CB1B2B5AD716B99B5AAC2AEBB90BEB26B725352B2AF69B9" ..
+    "B079838FB2B7AD8FB2BBBCBD8CB1B2B5AD716B91AAB6B890AABDAE6B7269BDB1AEB769B9B0797791AAB6B890AABDAE838DAEBCBDBBB8C2717269AEB7" ..
+    "AD5352B5B8ACAAB5699069866992B7BCBDAAB7ACAE77B7AEC0716B9CACBBAEAEB790BEB26B725352907797AAB6AE6986696B91AAB6B890AABDAE6B53" ..
+    "5290779BAEBCAEBD98B79CB9AAC0B7698669AFAAB5BCAE5352907792B0B7B8BBAE90BEB292B7BCAEBD698669BDBBBEAE535290778DB2BCB9B5AAC298" ..
+    "BBADAEBB6986698282828282825352907799AABBAEB7BD698669B9B0795352B5B8ACAAB5699569866992B7BCBDAAB7ACAE77B7AEC0716B8FBBAAB6AE" ..
+    "6B72535295779CB2C3AE6986699E8DB2B67B77AFBBB8B69CACAAB5AE717A75697A72535295778BAAACB4B0BBB8BEB7AD8CB8B5B8BB7C6986698CB8B5" ..
+    "B8BB7C77AFBBB8B69B908B717F75697E75697F72535295778BB8BBADAEBB9CB2C3AE99B2C1AEB5698669795352957799AABBAEB7BD698669905352B5" ..
+    "B8ACAAB569959D69866992B7BCBDAAB7ACAE77B7AEC0716B9DAEC1BD95AAABAEB56B725352959D779CB2C3AE6986699E8DB2B67B77B7AEC0717A7569" ..
+    "7975697975697F79725352959D7799B8BCB2BDB2B8B76986699E8DB2B67B77B7AEC07179756979756979777E7569767C79725352959D778BAAACB4B0" ..
+    "BBB8BEB7AD9DBBAAB7BCB9AABBAEB7ACC26986697A5352959D779DAEC1BD6986696BB1AAB6B839E8DA046B5352959D779DAEC1BD8CB8B5B8BB7C6986" ..
+    "698CB8B5B8BB7C77AFBBB8B69B908B717B7E7E7569827B75697A797D725352959D778FB8B7BD6986698EB7BEB6778FB8B7BD7790B8BDB1AAB68BB5AA" ..
+    "ACB45352959D779DAEC1BD9CB2C3AE6986697D795352959D7799AABBAEB7BD698669955352B5B8ACAAB569998F69866992B7BCBDAAB7ACAE77B7AEC0" ..
+    "716B8FBBAAB6AE6B725352998F779CB2C3AE6986699E8DB2B67B77AFBBB8B698AFAFBCAEBD717B7E7975697A7E79725352998F778AB7ACB1B8BB99B8" ..
+    "B2B7BD6986699FAEACBDB8BB7B77B7AEC07179777E756979777E725352998F7799B8BCB2BDB2B8B76986699E8DB2B67B77AFBBB8B69CACAAB5AE7179" ..
+    "777E756979777E725352998F778BAAACB4B0BBB8BEB7AD8CB8B5B8BB7C6986698CB8B5B8BB7C77AFBBB8B69B908B717A7D75697A7975697A7A725352" ..
+    "998F778BB8BBADAEBB9CB2C3AE99B2C1AEB5698669795352998F779FB2BCB2ABB5AE698669AFAAB5BCAE5352998F7799AABBAEB7BD69866990535292" ..
+    "B7BCBDAAB7ACAE77B7AEC0716B9E928CB8BBB7AEBB6B7569998F72778CB8BBB7AEBB9BAAADB2BEBC6986699E8DB2B677B7AEC0717975697A79725352" ..
+    "B5B8ACAAB569B9BCBD69866992B7BCBDAAB7ACAE77B7AEC0716B9E929CBDBBB8B4AE6B725352B9BCBD778CB8B5B8BB6986698CB8B5B8BB7C77AFBBB8" ..
+    "B69B908B717B7A7D75697C7B75697D7D725352B9BCBD779DB1B2ACB4B7AEBCBC6986697A77815352B9BCBD7799AABBAEB7BD698669998F5352B5B8AC" ..
+    "AAB569999D69866992B7BCBDAAB7ACAE77B7AEC0716B9DAEC1BD95AAABAEB56B725352999D779CB2C3AE6986699E8DB2B67B77B7AEC0717A7569767A" ..
+    "7F75697975697C7B725352999D7799B8BCB2BDB2B8B76986699E8DB2B67B77AFBBB8B698AFAFBCAEBD718175697F725352999D778BAAACB4B0BBB8BE" ..
+    "B7AD9DBBAAB7BCB9AABBAEB7ACC26986697A5352999D779DAEC1BD6986696BB1AAB6B839E8DA046B5352999D779DAEC1BD8CB8B5B8BB7C6986698CB8" ..
+    "B5B8BB7C77AFBBB8B69B908B717B7E7E7569827B75697A797D725352999D778FB8B7BD6986698EB7BEB6778FB8B7BD7790B8BDB1AAB68BB5AAACB453" ..
+    "52999D779DAEC1BD9CB2C3AE6986697B795352999D7799AABBAEB7BD698669998F5352B5B8ACAAB569998B69866992B7BCBDAAB7ACAE77B7AEC0716B" ..
+    "9DAEC1BD8BB8C16B725352998B779CB2C3AE6986699E8DB2B67B77B7AEC0717A7569767B8175697975697C7B725352998B7799B8BCB2BDB2B8B76986" ..
+    "699E8DB2B67B77AFBBB8B698AFAFBCAEBD717A7D75697D7F725352998B778BAAACB4B0BBB8BEB7AD8CB8B5B8BB7C6986698CB8B5B8BB7C77AFBBB8B6" ..
+    "9B908B718075697F756980725352998B7799B5AAACAEB1B8B5ADAEBB9DAEC1BD6986696B99AABCBCC0B8BBAD7777776B5352998B779DAEC1BD698669" ..
+    "6B6B5352998B779DAEC1BD8CB8B5B8BB7C6986698CB8B5B8BB7C77AFBBB8B69B908B717B7C7F75697B7B7F75697B7B81725352998B778FB8B7BD6986" ..
+    "698EB7BEB6778FB8B7BD778CB8ADAE5352998B779DAEC1BD9CB2C3AE6986697A7D5352998B778CB5AEAABB9DAEC1BD98B78FB8ACBEBC698669AFAAB5" ..
+    "BCAE5352998B7799AABBAEB7BD698669998F535292B7BCBDAAB7ACAE77B7AEC0716B9E928CB8BBB7AEBB6B7569998B72778CB8BBB7AEBB9BAAADB2BE" ..
+    "BC6986699E8DB2B677B7AEC07179756980725352B5B8ACAAB569998BBD69866992B7BCBDAAB7ACAE77B7AEC0716B9DAEC1BD8BBEBDBDB8B76B725352" ..
+    "998BBD779CB2C3AE6986699E8DB2B67B77B7AEC0717A7569767B8175697975697C7B725352998BBD7799B8BCB2BDB2B8B76986699E8DB2B67B77AFBB" ..
+    "B8B698AFAFBCAEBD717A7D7569817F725352998BBD778BAAACB4B0BBB8BEB7AD8CB8B5B8BB7C6986698CB8B5B8BB7C77AFBBB8B69B908B71827B7569" ..
+    "7A8175697B7D725352998BBD779DAEC1BD6986696B9E9795988C946B5352998BBD779DAEC1BD8CB8B5B8BB7C6986698CB8B5B8BB7C77AFBBB8B69B90" ..
+    "8B717B7E7E75697A7B7975697A7C79725352998BBD778FB8B7BD6986698EB7BEB6778FB8B7BD7790B8BDB1AAB68BB8B5AD5352998BBD779DAEC1BD9C" ..
+    "B2C3AE6986697A7D5352998BBD7799AABBAEB7BD698669998F535292B7BCBDAAB7ACAE77B7AEC0716B9E928CB8BBB7AEBB6B7569998BBD72778CB8BB" ..
+    "B7AEBB9BAAADB2BEBC6986699E8DB2B677B7AEC07179756980725352B5B8ACAAB569998E69866992B7BCBDAAB7ACAE77B7AEC0716B9DAEC1BD95AAAB" ..
+    "AEB56B725352998E779CB2C3AE6986699E8DB2B67B77B7AEC0717A7569767A7F75697975697B79725352998E7799B8BCB2BDB2B8B76986699E8DB2B6" ..
+    "7B77AFBBB8B698AFAFBCAEBD718175697A7B7B725352998E778BAAACB4B0BBB8BEB7AD9DBBAAB7BCB9AABBAEB7ACC26986697A5352998E779DAEC1BD" ..
+    "6986696B6B5352998E779DAEC1BD8CB8B5B8BB7C6986698CB8B5B8BB7C77AFBBB8B69B908B717B7E7E7569807E75697A797E725352998E778FB8B7BD" ..
+    "6986698EB7BEB6778FB8B7BD778CB8ADAE5352998E779DAEC1BD9CB2C3AE6986697A7B5352998E7799AABBAEB7BD698669998F535352B5B8ACAAB569" ..
+    "BCBDAABBBDAEAD698669AFAAB5BCAE5352B5B8ACAAB569AFBEB7ACBDB2B8B769ABBEB2B5AD7172535252B2AF69BCBDAABBBDAEAD69BDB1AEB769BBAE" ..
+    "BDBEBBB769AEB7AD535252BCBDAABBBDAEAD698669BDBBBEAE535252B2AF699069AAB7AD69907799AABBAEB7BD69BDB1AEB76990838DAEBCBDBBB8C2" ..
+    "717269AEB7AD53535252B5B8ACAAB569B9AABBAEB7BD90BEB2698669959983A0AAB2BD8FB8BB8CB1B2B5AD716B99B5AAC2AEBB90BEB26B72535252B2" ..
+    "AF69B9AABBAEB7BD90BEB2838FB2B7AD8FB2BBBCBD8CB1B2B5AD716B91AAB6B891BEAB90BEB26B7269BDB1AEB769B9AABBAEB7BD90BEB27791AAB6B8" ..
+    "91BEAB90BEB2838DAEBCBDBBB8C2717269AEB7AD53535252B5B8ACAAB569ACB8B7B7BC698669C4C6535252B5B8ACAAB569BEB7B5B8AAADAEAD698669" ..
+    "AFAAB5BCAE535352527676698686868686698A9E9D98698F8A9B966971A38EA372698686868686535252B5B8ACAAB569B9B5AAC2AEBB698669959953" ..
+    "5252B5B8ACAAB569BCBDAABDAE698669C453525252AABEBDB88FAABBB695AEBFAEB5698669AFAAB5BCAE7553525252AABEBDB88FAABBB69BAAB2AD69" ..
+    "8669AFAAB5BCAE7553525252AABEBDB88FAABBB68EBFAEB7BD698669AFAAB5BCAE7553525252AABEBDB88FAABBB68BB8BCBC698669AFAAB5BCAE7553" ..
+    "525252AABEBDB88FAABBB691BEB7BDAEBB698669AFAAB5BCAE7553525252BCAEB5AEACBDAEAD8BB8BCBC6986696B8ABEBDB86B7553525252AFAABBB6" ..
+    "91AEB2B0B1BD6986697A7B7553525252ABB8BD8DB2BCBDAAB7ACAE6986697B7B7553525252BBAAB2ADA0AAB2BD91AEB2B0B1BD6986697E7E75535252" ..
+    "52BBAAB2AD91B8B98CB8B8B5ADB8C0B76986697B77797553525252BBAAB2AD8ABDBDAAACB49BAAB7B0AE6986697B81797553525252AFAABBB69CB9AE" ..
+    "AEAD6986697B7F797553525252AABDBDAAACB48DAEB5AAC269866979777A7D7553525252AABDBDAAACB49BAAB7B0AE6986697A7B7E7553525252B6BE" ..
+    "B5BDB29DAABBB0AEBD698669BDBBBEAE7553525252B6AAC19DAABBB0AEBDBC6986697B7D7553525252BCAAB6AE9CB9B8BD9BAAADB2BEBC6986697D7E" ..
+    "7553525252BBAEBCB9AEACBD96AAB7BEAAB59DB8B8B5698669BDBBBEAE75535252C653535252B5B8ACAAB5698C8A9C9D958EA899989C6986699FAEAC" ..
+    "BDB8BB7C77B7AEC071767E79807E75697C7A7D7569767C7A7E7F72535252B5B8ACAAB5698C8A9C9D958EA89B8A8D929E9C6986697A7B7979535252B5" ..
+    "B8ACAAB5698F8A8C9D989BA2A899989C6986699FAEACBDB8BB7C77B7AEC0717D7D8175697A82827569767D7D7A72535252B5B8ACAAB5698F8A8C9D98" ..
+    "9BA2A89B8A8D929E9C6986697D7E7953535252B5B8ACAAB569BBBEB7B7B2B7B0698669BDBBBEAE535252B5B8ACAAB569AFB5B2B0B1BD90B8AAB56986" ..
+    "69B7B2B5535252B5B8ACAAB569B5AABCBD8ABDBDAAACB469866979535252B5B8ACAAB569B5AABCBD9BAAB2AD91B8B969866979535252B5B8ACAAB569" ..
+    "B5AABCBD9ABEAEBCBD9BAEBA69866979535252B5B8ACAAB569B5AABCBD91BEB7BDAEBB9ABEAEBCBD9BAEBA69866979535252B5B8ACAAB569B1BEB7BD" ..
+    "AEBB9ABEAEBCBD9DAAB4AEB7698669AFAAB5BCAE535252B5B8ACAAB569ACBEBBBBAEB7BD9CAEAA6986696B9CAEAA7C6B535252B5B8ACAAB569AAACBD" ..
+    "B2BFAE9ABEAEBCBD96B8AB698669B7B2B5535252B5B8ACAAB569B6AAB7BEAAB58EBABEB2B99EB7BDB2B569866979535252B5B8ACAAB569BCAABFAEAD" ..
+    "8CB8B5B5B2BCB2B8B7698669C4C6535252B5B8ACAAB569ACB5AEAABBAEAD92BCB5AAB7AD8CAEB7BDAEBBBC698669C4C6535252B5B8ACAAB569BFB2BC" ..
+    "B2BDAEAD9BAAB2AD92BCB5AAB7ADBC698669C4C6535252B5B8ACAAB569B5B8ACB4AEAD9BAAB2AD90B8AAB5698669B7B2B5535252B5B8ACAAB569B5B8" ..
+    "ACB4AEAD9BAAB2AD94AEC2698669B7B2B5535252B5B8ACAAB569AFB5B2B0B1BD8B9F698669B7B2B5535252B5B8ACAAB569AFB5B2B0B1BD8B90698669" ..
+    "B7B2B5535252B5B8ACAAB569B7B88EB7AEB6C29DB2ACB4BC69866979535252B5B8ACAAB569BCBDAABDBEBC95B8ACB49EB7BDB2B569866979535252B5" ..
+    "B8ACAAB569ABB8BCBC95B2BCBD698669C4696B8ABEBDB86B69C6535252B5B8ACAAB569ADBBB8B9ADB8C0B798B9AEB7698669AFAAB5BCAE53535252B5" ..
+    "B8ACAAB569ABB8BCBC8EB7B0AAB0AEAD698669AFAAB5BCAE535252B5B8ACAAB569B1BEB7BDAEBB8EB7B0AAB0AEAD698669AFAAB5BCAE535252B5B8AC" ..
+    "AAB569AEBFAEB7BD8EB7B0AAB0AEAD698669AFAAB5BCAE53535252B5B8ACAAB5698B989C9CA88BA2A89C8E8A698669C4535252529CAEAA7A698669C4" ..
+    "53525252526B90B8BBB2B5B5AA6994B2B7B06B75696B8BB8ABABC26B75696B9DB1AE699CAAC06B75696B9FB2ACAE698AADB6B2BBAAB56B75696B9CAA" ..
+    "ABAEBB698EC1B9AEBBBD6B7553525252526BA0AABBADAEB76B75696B8CB1B2AEAF69A0AABBADAEB76B75696B9CC0AAB76B75696B96AAB0B6AA698AAD" ..
+    "B6B2BBAAB56B75696B8FB2BCB1B6AAB76995B8BBAD6B7553525252526BA0C2BCB9AEBB6B75696B9DB1BEB7ADAEBB6990B8AD6B75696B8CC2ABB8BBB0" ..
+    "6B7553525252C675535252529CAEAA7B698669C453525252526B8DB2AAB6B8B7AD6B75696B93AEBBAEB6C26B75696B8FAAB3B2BDAA6B75696B9CB6B8" ..
+    "B4AE698AADB6B2BBAAB56B7553525252526B8AC0AAB4AEB7AEAD6992ACAE698AADB6B2BBAAB56B75696B9DB2ADAE6994AEAEB9AEBB6B75696B8DB8B7" ..
+    "699CC0AAB76B7553525252C675535252529CAEAA7C698669C453525252526B9CBDB8B7AE6B75696B92BCB5AAB7AD698EB6B9BBAEBCBC6B75696B94B2" ..
+    "B5B8698AADB6B2BBAAB56B75696B8CAAB9BDAAB2B7698EB5AEB9B1AAB7BD6B7553525252526B8BAEAABEBDB2AFBEB56999B2BBAABDAE6B75696B8CAA" ..
+    "B4AE699ABEAEAEB76B75696BBBB2B9A8B2B7ADBBAA699DBBBEAE698FB8BBB66B7553525252526B8DB8BEB0B16994B2B7B06B75696B9CB8BEB5699BAE" ..
+    "AAB9AEBB6B75696B95B8B7B0B6AA6B75696B8CAAB4AE6999BBB2B7ACAE6B7553525252C675535252C653535252B5B8ACAAB5699A9E8E9C9DA89C8E8A" ..
+    "7A698669C453525252C469B2AD6986696B8BAAB7ADB2BD9ABEAEBCBD7A6B756969BDB2AEBB6986697A7569B5AEBFAEB56986697A75696969B6B8AB69" ..
+    "86696B8BAAB7ADB2BD6B69C67553525252C469B2AD6986696B93BEB7B0B5AE9ABEAEBCBD6B75696969BDB2AEBB6986697A7569B5AEBFAEB56986697A" ..
+    "79756969B6B8AB6986696B96B8B7B4AEC26B69C67553525252C469B2AD6986696B93BEB7B0B5AE9ABEAEBCBD6B75696969BDB2AEBB6986697B7569B5" ..
+    "AEBFAEB56986697A7E756969B6B8AB6986696B90B8BBB2B5B5AA6B69C67553525252C469B2AD6986696B8BBEB0B0C29ABEAEBCBD7A6B75696969BDB2" ..
+    "AEBB6986697A7569B5AEBFAEB56986697C79756969B6B8AB6986696B99B2BBAABDAE6B69C67553525252C469B2AD6986696B8DAEBCAEBBBD9ABEAEBC" ..
+    "BD6B75696969BDB2AEBB6986697A7569B5AEBFAEB56986697F79756969B6B8AB6986696B8DAEBCAEBBBD698BAAB7ADB2BD6B69C67553525252C469B2" ..
+    "AD6986696B9CB7B8C09ABEAEBCBD6B756969696969BDB2AEBB6986697A7569B5AEBFAEB56986698279756969B6B8AB6986696B9CB7B8C0698BAAB7AD" ..
+    "B2BD6B69C67553525252C469B2AD6986696B96AABBB2B7AE9ABEAEBCBD7B6B756969BDB2AEBB6986697A7569B5AEBFAEB56986697A7B797569B6B8AB" ..
+    "6986696B8CB1B2AEAF6999AEBDBDC26998AFAFB2ACAEBB6B69C67553525252C469B2AD6986696B9CB4C29ABEAEBCBD6B75696969696969BDB2AEBB69" ..
+    "86697A7569B5AEBFAEB56986697A7E797569B6B8AB6986696B9CB4C2698BAAB7ADB2BD6B69C67553525252C469B2AD6986696B99BBB2BCB8B7AEBB9A" ..
+    "BEAEBCBD6B7569BDB2AEBB6986697A7569B5AEBFAEB56986697A82797569B6B8AB6986696B99BBB2BCB8B7AEBB6B69C67553525252C469B2AD698669" ..
+    "6B8CB8B5B8BCBCAEBEB69ABEAEBCBD6B75BDB2AEBB6986697A7569B5AEBFAEB56986697B7E797569B6B8AB6986696B9DB8B0AA69A0AABBBBB2B8BB6B" ..
+    "69C67553525252C469B2AD6986696B96AAB0B6AA9ABEAEBCBD6B7569696969BDB2AEBB6986697A7569B5AEBFAEB56986697C79797569B6B8AB698669" ..
+    "6B96B2B5B2BDAABBC2699CB8B5ADB2AEBB6B69C67553525252C469B2AD6986696B8FB2BCB1B6AAB79ABEAEBCBD6B756969BDB2AEBB6986697A7569B5" ..
+    "AEBFAEB56986697C807E7569B6B8AB6986696B8FB2BCB1B6AAB769A0AABBBBB2B8BB6B69C67553525252C469B2AD6986696B9CB4C28EC1B97A9ABEAE" ..
+    "BCBD6B756969BDB2AEBB6986697A7569B5AEBFAEB56986697D7E797569B6B8AB6986696B90B8AD70BC6990BEAABBAD6B69C67553525252C469B2AD69" ..
+    "86696B9CB4C28EC1B97B9ABEAEBCBD6B756969BDB2AEBB6986697A7569B5AEBFAEB56986697E7B7E7569B6B8AB6986696B9BB8C2AAB5699CBABEAAAD" ..
+    "6B69C67553525252C469B2AD6986696B8FB8BEB7BDAAB2B79ABEAEBCBD6B7569BDB2AEBB6986697A7569B5AEBFAEB56986697F7B7E7569B6B8AB6986" ..
+    "696B90AAB5B5AEC26999B2BBAABDAE6B69C675535252C653535252B5B8ACAAB5699A9E8E9C9DA89C8E8A7B698669C453525252C469B2AD6986696B8A" ..
+    "BBAEAA7A9ABEAEBCBD6B756969696969696969BDB2AEBB6986697A7569B5AEBFAEB5698669807979756969B6B8AB6986696B9BAAB2ADAEBB6B69C675" ..
+    "53525252C469B2AD6986696B8ABBAEAA7B9ABEAEBCBD6B756969696969696969BDB2AEBB6986697A7569B5AEBFAEB569866980807E756969B6B8AB69" ..
+    "86696B9CC0AAB76999B2BBAABDAE6B69C67553525252C469B2AD6986696B96AABBB2B7AE9ABEAEBCBD7C6B75696969696969BDB2AEBB6986697A7569" ..
+    "B5AEBFAEB569866981807E756969B6B8AB6986696B96AABBB2B7AE6995B2AEBEBDAEB7AAB7BD6B69C67553525252C469B2AD6986696BA3B8B6ABB2AE" ..
+    "9ABEAEBCBD6B7569696969696969BDB2AEBB6986697A7569B5AEBFAEB5698669827E79756969B6B8AB6986696BA3B8B6ABB2AE6B69C67553525252C4" ..
+    "69B2AD6986696B9CB7B8C096B8BEB7BDAAB2B79ABEAEBCBD6B7569BDB2AEBB6986697A7569B5AEBFAEB56986697A7979797569B6B8AB6986696B9CB7" ..
+    "B8C0699DBBB8B8B9AEBB6B69C67553525252C469B2AD6986696B92ACAE9CB2ADAE9ABEAEBCBD6B75696969696969BDB2AEBB6986697A7569B5AEBFAE" ..
+    "B56986697A7A79797569B6B8AB6986696B95AAAB699CBEABB8BBADB2B7AABDAE6B69C67553525252C469B2AD6986696B8FB2BBAE9CB2ADAE9ABEAEBC" ..
+    "BD6B756969696969BDB2AEBB6986697A7569B5AEBFAEB56986697A7A807E7569B6B8AB6986696B96AAB0B6AA6997B2B7B3AA6B69C67553525252C469" ..
+    "B2AD6986696B9CB1B2B99ABEAEBCBD7A6B756969696969696969BDB2AEBB6986697A7569B5AEBFAEB56986697A7B7E797569B6B8AB6986696B9CB1B2" ..
+    "B9698DAEACB4B1AAB7AD6B69C67553525252C469B2AD6986696B8FBBB8BCBD9ABEAEBCBD6B756969696969696969BDB2AEBB6986697A7569B5AEBFAE" ..
+    "B56986697A7C7E797569B6B8AB6986696B8ABBACBDB2AC69A0AABBBBB2B8BB6B69C67553525252C469B2AD6986696B8FB8BBB0B8BDBDAEB79ABEAEBC" ..
+    "BD6B7569696969BDB2AEBB6986697A7569B5AEBFAEB56986697A7D7B7E7569B6B8AB6986696B9CAEAA699CB8B5ADB2AEBB6B69C675535252C6535352" ..
+    "52B5B8ACAAB5699A9E8E9C9DA89C8E8A7C698669C453525252C469B2AD6986696B99B2BBAABDAE99B8BBBD9ABEAEBCBD6B756969696969BDB2AEBB69" ..
+    "86697A7569B5AEBFAEB56986697A7E79797569B6B8AB6986696B99B2BBAABDAE6996B2B5B5B2B8B7AAB2BBAE6B69C67553525252C469B2AD6986696B" ..
+    "8DBBAAB0B8B78CBBAEC09ABEAEBCBD6B756969696969BDB2AEBB6986697A7569B5AEBFAEB56986697A7E807E7569B6B8AB6986696B8DBBAAB0B8B769" ..
+    "8CBBAEC069A0AABBBBB2B8BB6B69C67553525252C469B2AD6986696B9FAEB7B8B68CBBAEC09ABEAEBCBD6B75696969696969BDB2AEBB6986697D7569" ..
+    "B5AEBFAEB56986697A8079797569B6B8AB6986696B96AABBB2B7AE698CB8B6B6B8ADB8BBAE6B69C67553525252C469B2AD6986696B91AABEB7BDAEAD" ..
+    "9ABEAEBCBD7A6B7569696969696969BDB2AEBB6986697A7569B5AEBFAEB56986697A82807E7569B6B8AB6986696B9BAEABB8BBB7699CB4AEB5AEBDB8" ..
+    "B76B69C67553525252C469B2AD6986696B97BEBDBC92BCB5AAB7AD9ABEAEBCBD6B756969696969BDB2AEBB6986697A7569B5AEBFAEB56986697B7980" ..
+    "7E7569B6B8AB6986696B99AEAAB7BEBD699CACB8BEBD6B69C67553525252C469B2AD6986696B92ACAE8CBBAEAAB692BCB5AAB7AD9ABEAEBCBD6B7569" ..
+    "BDB2AEBB6986697A7569B5AEBFAEB56986697B7A7B7E7569B6B8AB6986696B92ACAE698CBBAEAAB6698CB1AEAF6B69C67553525252C469B2AD698669" ..
+    "6B8CAAB4AE9ABEAEBCBD7B6B7569696969696969696969BDB2AEBB6986697A7569B5AEBFAEB56986697B7B7E797569B6B8AB6986696B8BAAB4B2B7B0" ..
+    "699CBDAAAFAF6B69C67553525252C469B2AD6986696B8CB1B8AC9ABEAEBCBD7A6B7569696969696969696969BDB2AEBB6986697A7569B5AEBFAEB569" ..
+    "86697B7C79797569B6B8AB6986696B8CB8ACB8AA69A0AABBBBB2B8BB6B69C67553525252C469B2AD6986696B8CAAB7ADC29ABEAEBCBD7A6B75696969" ..
+    "696969696969BDB2AEBB6986697A7569B5AEBFAEB56986697B7D79797569B6B8AB6986696B8CAAB7ADC26999B2BBAABDAE6B69C67553525252C469B2" ..
+    "AD6986696B9DB2B4B29ABEAEBCBD7A6B7569696969696969696969BDB2AEBB6986697A7569B5AEBFAEB56986697B7D7E797569B6B8AB6986696B92BC" ..
+    "B5AE6998BEBDB5AAC06B69C67553525252C469B2AD6986696B9CBEABB6AEBBB0AEAD9ABEAEBCBD7A6B756969696969BDB2AEBB6986697A7569B5AEBF" ..
+    "AEB56986697B7F79797569B6B8AB6986696B9BAEAEAF698BAAB7ADB2BD6B69C675535252C653535252B5B8ACAAB56996988BA89C998AA0979C698669" ..
+    "C453525252A46B8BAAB7ADB2BD6BA66986699FAEACBDB8BB7C77B7AEC071767A7A827C778275697A7B7569767E7D827781727553525252A46B96B8B7" ..
+    "B4AEC26BA66986699FAEACBDB8BB7C77B7AEC071767A817F7F777C75697B82778275697B7A777F727553525252A46B90B8BBB2B5B5AA6BA66986699F" ..
+    "AEACBDB8BB7C77B7AEC071767A7B7F7F777F75697A7D777E7569767D7F7B7779727553525252A46B99B2BBAABDAE6BA66986699FAEACBDB8BB7C77B7" ..
+    "AEC0717682817A777975697C79777D75697C827F7F7781727553525252A46B8DAEBCAEBBBD698BAAB7ADB2BD6BA66986699FAEACBDB8BB7C77B7AEC0" ..
+    "718282827782756980777F75697D7D8279777C727553525252A46B9CB7B8C0698BAAB7ADB2BD6BA66986699FAEACBDB8BB7C77B7AEC0717A7E7A8277" ..
+    "7E7569808177797569767A7E7A797782727553525252A46B8CB1B2AEAF6999AEBDBDC26998AFAFB2ACAEBB6BA66986699FAEACBDB8BB7C77B7AEC071" ..
+    "767D807F7C778075697A7C777D75697D7B81817781727553525252A46B9CB4C2698BAAB7ADB2BD6BA66986699FAEACBDB8BB7C77B7AEC071767D8280" ..
+    "7C778075697B817977807569767A7A7A82777D727553525252A46B99BBB2BCB8B7AEBB6BA66986699FAEACBDB8BB7C77B7AEC0717E7B8081777F7569" ..
+    "80777A75697C827A777F727553525252A46B9DB8B0AA69A0AABBBBB2B8BB6BA66986699FAEACBDB8BB7C77B7AEC071767A82807C777A756982777975" ..
+    "69767B807D7D7782727553525252A46B96B2B5B2BDAABBC2699CB8B5ADB2AEBB6BA66986699FAEACBDB8BB7C77B7AEC071767E7F7B7C778175697A80" ..
+    "77797569817C7A7D777A727553525252A46B8FB2BCB1B6AAB769A0AABBBBB2B8BB6BA66986699FAEACBDB8BB7C77B7AEC0717F79807C7F778175697B" ..
+    "7C778175697A7C827F777C727553525252A46B90B8AD70BC6990BEAABBAD6BA66986699FAEACBDB8BB7C77B7AEC071767D79817B778275697A798180" ..
+    "777C7569767D7A7D777A727553525252A46B9BB8C2AAB5699CBABEAAAD6BA66986699FAEACBDB8BB7C77B7AEC071767F80797F778275697E7E7E7A77" ..
+    "7D75697A7A7E7E777D727553525252A46B90AAB5B5AEC26999B2BBAABDAE6BA66986699FAEACBDB8BB7C77B7AEC0717E7D7C79777D75698081777975" ..
+    "697C827E7C777F727553525252A46B9BAAB2ADAEBB6BA66986699FAEACBDB8BB7C77B7AEC071767F7A7B777D75697D79777975697B7E7E80777D7275" ..
+    "53525252A46B9CC0AAB76999B2BBAABDAE6BA66986699FAEACBDB8BB7C77B7AEC0717A797F8077797569807B778175697A7981797782727553525252" ..
+    "A46B96AABBB2B7AE6995B2AEBEBDAEB7AAB7BD6BA66986699FAEACBDB8BB7C77B7AEC071767B7E817C77827569807A77797569767C797C82777F7275" ..
+    "53525252A46BA3B8B6ABB2AE6BA66986699FAEACBDB8BB7C77B7AEC071767E7F7A7E777975697D82777C756976827C81777E727553525252A46B9CB7" ..
+    "B8C0699DBBB8B8B9AEBB6BA66986699FAEACBDB8BB7C77B7AEC0717D817D777C75697D797977817569767E7D807B777D727553525252A46B95AAAB69" ..
+    "9CBEABB8BBADB2B7AABDAE6BA66986699FAEACBDB8BB7C77B7AEC071767E828281777C7569827977797569767D7C817F777E727553525252A46B96AA" ..
+    "B0B6AA6997B2B7B3AA6BA66986699FAEACBDB8BB7C77B7AEC071767E807A7A777D75697D80777D7569767E7F7E81777E727553525252A46B9CB1B2B9" ..
+    "698DAEACB4B1AAB7AD6BA66986699FAEACBDB8BB7C77B7AEC0717A7A7E80777C75697A7B7E777F75697C7B827C79777A727553525252A46B8ABBACBD" ..
+    "B2AC69A0AABBBBB2B8BB6BA66986699FAEACBDB8BB7C77B7AEC0717F7B807A777C75697B80777F7569767F7A7E7A777E727553525252A46B9CAEAA69" ..
+    "9CB8B5ADB2AEBB6BA66986699FAEACBDB8BB7C77B7AEC071767B7E7E79778275697B81777E75697682817D797779727553525252A46B99B2BBAABDAE" ..
+    "6996B2B5B5B2B8B7AAB2BBAE6BA66986699FAEACBDB8BB7C77B7AEC071767B7C7B778275697E80777975697E807E807781727553525252A46B8DBBAA" ..
+    "B0B8B7698CBBAEC069A0AABBBBB2B8BB6BA66986699FAEACBDB8BB7C77B7AEC071807B7A80778175697E7F777F7569767F81797781727553525252A4" ..
+    "6B96AABBB2B7AE698CB8B6B6B8ADB8BBAE6BA66986699FAEACBDB8BB7C77B7AEC0717B7E8080777C7569807E777F75697680807C8277827275535252" ..
+    "52A46B9BAEABB8BBB7699CB4AEB5AEBDB8B76BA66986699FAEACBDB8BB7C77B7AEC0717681807A79777A75697A7D7A777975697F7A7A7B7782727553" ..
+    "525252A46B99AEAAB7BEBD699CACB8BEBD6BA66986699FAEACBDB8BB7C77B7AEC071767A827B7D777975697C80777C7569767A797A82827780727553" ..
+    "525252A46B92ACAE698CBBAEAAB6698CB1AEAF6BA66986699FAEACBDB8BB7C77B7AEC071767E797B777D75697F7D777F7569767A7981807C77817275" ..
+    "53525252A46B8BAAB4B2B7B0699CBDAAAFAF6BA66986699FAEACBDB8BB7C77B7AEC071767A80807D777A75697C7D77807569767A7B817E79777E7275" ..
+    "53525252A46B8CB8ACB8AA69A0AABBBBB2B8BB6BA66986699FAEACBDB8BB7C77B7AEC071767A7B81778075697B7F777B7569767A7B7B7D8277817275" ..
+    "53525252A46B8CAAB7ADC26999B2BBAABDAE6BA66986699FAEACBDB8BB7C77B7AEC071767A7B7B7F778175697C7F777C7569767A7D808080777F7275" ..
+    "53525252A46B92BCB5AE6998BEBDB5AAC06BA66986699FAEACBDB8BB7C77B7AEC071767A7F7C7E7A778175697B7C777E7569767B817B777E72755352" ..
+    "5252A46B9BAEAEAF698BAAB7ADB2BD6BA66986699FAEACBDB8BB7C77B7AEC0717A7981828277827569767B7A7D7E777B7569827B8082777C72755352" ..
+    "52C653535252B5B8ACAAB569AFBEB7ACBDB2B8B769ADAEBDAEACBD9CAEAA717253525252B5B8ACAAB569B9B2AD698669B0AAB6AE7799B5AAACAE92AD" ..
+    "53525252B2AF69B9B2AD698686697B807E7C827A7E7E7D8269BDB1AEB769ACBEBBBBAEB7BD9CAEAA6986696B9CAEAA7A6B53525252AEB5BCAEB2AF69" ..
+    "B9B2AD698686697D7D7D7B7B807B7A817C69BDB1AEB769ACBEBBBBAEB7BD9CAEAA6986696B9CAEAA7B6B53525252AEB5BCAEB2AF69B9B2AD69868669" ..
+    "807D7D827D7B7C7F7C7E69BDB1AEB769ACBEBBBBAEB7BD9CAEAA6986696B9CAEAA7C6B69AEB7AD53525252BBAEBDBEBBB769ACBEBBBBAEB7BD9CAEAA" ..
+    "535252AEB7AD53535252B5B8ACAAB569AFBEB7ACBDB2B8B769B0AEBD9CAEAA8BB8BCBC95B2BCBD717269BBAEBDBEBBB7698B989C9CA88BA2A89C8E8A" ..
+    "A4ADAEBDAEACBD9CAEAA7172A669B8BB698B989C9CA88BA2A89C8E8A779CAEAA7C69AEB7AD535252B5B8ACAAB569AFBEB7ACBDB2B8B769B0AEBD8EBF" ..
+    "AEB7BD95AAABAEB5717253525252B5B8ACAAB569BCAEAA698669ADAEBDAEACBD9CAEAA717253525252B2AF69BCAEAA698686696B9CAEAA7B6B69BDB1" ..
+    "AEB769BBAEBDBEBBB7696B8ABEBDB8698FAABBB6698FAAACBDB8BBC26B53525252AEB5BCAEB2AF69BCAEAA698686696B9CAEAA7C6B69BDB1AEB769BB" ..
+    "AEBDBEBBB7696B8ABEBDB8698FAABBB66999B2BBAABDAE6B69AEB7AD53525252BBAEBDBEBBB7696B97B8699CAEAA698EBFAEB7BD69719CAEAA7A726B" ..
+    "535252AEB7AD53535252B5B8ACAAB569AFBEB7ACBDB2B8B769B2BC9CAEAA98BBA0AABDAEBB97AAB6AE71B7AAB6AE7253525252B5B8ACAAB569B76986" ..
+    "69BCBDBBB2B7B077B5B8C0AEBB71B7AAB6AE69B8BB696B6B7253525252BBAEBDBEBBB769BCBDBBB2B7B077AFB2B7AD71B775696BBCAEAA6B75697A75" ..
+    "69BDBBBEAE7269B8BB69BCBDBBB2B7B077AFB2B7AD71B775696BB8ACAEAAB76B75697A7569BDBBBEAE7269B8BB69BCBDBBB2B7B077AFB2B7AD71B775" ..
+    "696BC0AABDAEBB6B75697A7569BDBBBEAE725352525252B8BB69BCBDBBB2B7B077AFB2B7AD71B775696BB5B8ABABC26B75697A7569BDBBBEAE7269B8" ..
+    "BB69BCBDBBB2B7B077AFB2B7AD71B775696BABB8AABD6B75697A7569BDBBBEAE7269B8BB69BCBDBBB2B7B077AFB2B7AD71B775696BBCB1B2B96B7569" ..
+    "7A7569BDBBBEAE725352525252B8BB69BCBDBBB2B7B077AFB2B7AD71B775696BBCB9AAC0B76B75697A7569BDBBBEAE72535252AEB7AD53535252B5B8" ..
+    "ACAAB569AFBEB7ACBDB2B8B769B2BC8CAABCBDB5AE99B2BBAABDAE71B1BBB97253525252B2AF69B7B8BD69B1BBB969BDB1AEB769BBAEBDBEBBB769AF" ..
+    "AAB5BCAE69AEB7AD53525252BBAEBDBEBBB769719FAEACBDB8BB7C77B7AEC071B1BBB97799B8BCB2BDB2B8B777A17569797569B1BBB97799B8BCB2BD" ..
+    "B2B8B777A3726976699FAEACBDB8BB7C77B7AEC0718C8A9C9D958EA899989C77A175697975698C8A9C9D958EA899989C77A372727796AAB0B7B2BDBE" ..
+    "ADAE698586698C8A9C9D958EA89B8A8D929E9C535252AEB7AD53535252B5B8ACAAB569AFBEB7ACBDB2B8B769B2BC8FAAACBDB8BBC28CB8BBAE71B6B8" ..
+    "ADAEB57569B1BBB97253525252B2AF69B7B8BD69B6B8ADAEB569BDB1AEB769BBAEBDBEBBB769AFAAB5BCAE69AEB7AD53525252B5B8ACAAB569B76986" ..
+    "69BCBDBBB2B7B077B5B8C0AEBB71B6B8ADAEB57797AAB6AE69B8BB696B6B7253525252B2AF69BCBDBBB2B7B077AFB2B7AD71B775696BACB8BBAE6B75" ..
+    "697A7569BDBBBEAE7269B8BB69BCBDBBB2B7B077AFB2B7AD71B775696BAFAAACBDB8BBC26B75697A7569BDBBBEAE7269BDB1AEB769BBAEBDBEBBB769" ..
+    "BDBBBEAE69AEB7AD53525252B2AF69B1BBB969BDB1AEB75352525252BBAEBDBEBBB769719FAEACBDB8BB7C77B7AEC071B1BBB97799B8BCB2BDB2B8B7" ..
+    "77A17569797569B1BBB97799B8BCB2BDB2B8B777A3726976699FAEACBDB8BB7C77B7AEC0718F8A8C9D989BA2A899989C77A175697975698F8A8C9D98" ..
+    "9BA2A899989C77A372727796AAB0B7B2BDBEADAE698586698F8A8C9D989BA2A89B8A8D929E9C53525252AEB7AD53525252BBAEBDBEBBB769AFAAB5BC" ..
+    "AE535252AEB7AD53535252B5B8ACAAB569AFBEB7ACBDB2B8B769B2BC91BEB7BDAEBB96B8ADAEB571B6B8ADAEB57253525252B2AF69B7B8BD69B6B8AD" ..
+    "AEB569B8BB69B7B8BD69B6B8ADAEB58392BC8A716B96B8ADAEB56B7269BDB1AEB769BBAEBDBEBBB769AFAAB5BCAE69AEB7AD53525252B5B8ACAAB569" ..
+    "B7698669BCBDBBB2B7B077B5B8C0AEBB71B6B8ADAEB57797AAB6AE69B8BB696B6B7253525252BBAEBDBEBBB769BCBDBBB2B7B077AFB2B7AD71B77569" ..
+    "6BADB2AAABB5B86B75697A7569BDBBBEAE7269C78669B7B2B569B8BB69BCBDBBB2B7B077AFB2B7AD71B775696BADAEAAB7ADBBAE6B75697A7569BDBB" ..
+    "BEAE7269C78669B7B2B569B8BB69BCBDBBB2B7B077AFB2B7AD71B775696BBEBBABAAB76B75697A7569BDBBBEAE7269C78669B7B2B5535252AEB7AD53" ..
+    "535252B5B8ACAAB569AFBEB7ACBDB2B8B769B2BC8BB8BCBC96B8ADAEB571B6B8ADAEB57569B1BEB67253525252B2AF69B7B8BD69B6B8ADAEB569B8BB" ..
+    "69B7B8BD69B6B8ADAEB58392BC8A716B96B8ADAEB56B7269B8BB69B2BC91BEB7BDAEBB96B8ADAEB571B6B8ADAEB57269BDB1AEB769BBAEBDBEBBB769" ..
+    "AFAAB5BCAE69AEB7AD53525252B2AF69B7B8BD69B1BEB669B8BB69B1BEB67791AEAAB5BDB1698586697969BDB1AEB769BBAEBDBEBBB769AFAAB5BCAE" ..
+    "69AEB7AD53525252B5B8ACAAB569B7698669BCBDBBB2B7B077B5B8C0AEBB71B6B8ADAEB57797AAB6AE69B8BB696B6B7253525252AFB8BB69A87569AB" ..
+    "97AAB6AE69B2B769B2B9AAB2BBBC71B0AEBD9CAEAA8BB8BCBC95B2BCBD71727269ADB85352525252B5B8ACAAB569ABB5698669BCBDBBB2B7B077B5B8" ..
+    "C0AEBB71AB97AAB6AE725352525252B2AF69B769868669ABB569B8BB69BCBDBBB2B7B077AFB2B7AD71B77569ABB575697A7569BDBBBEAE7269BDB1AE" ..
+    "B769BBAEBDBEBBB769BDBBBEAE69AEB7AD53525252AEB7AD53525252BBAEBDBEBBB769AFAAB5BCAE535252AEB7AD53535252B5B8ACAAB569AFBEB7AC" ..
+    "BDB2B8B769B0AEBD96B8ADAEB599B8BC9CAAAFAE71B6B8ADAEB57253525252B2AF69B7B8BD69B6B8ADAEB569BDB1AEB769BBAEBDBEBBB769B7B2B575" ..
+    "69B7B2B569AEB7AD53525252B5B8ACAAB569B1BBB9698669B6B8ADAEB5838FB2B7AD8FB2BBBCBD8CB1B2B5AD716B91BEB6AAB7B8B2AD9BB8B8BD99AA" ..
+    "BBBD6B7269B8BB69B6B8ADAEB57799BBB2B6AABBC299AABBBD53525252B2AF69B1BBB969AAB7AD69B1BBB98392BC8A716B8BAABCAE99AABBBD6B7269" ..
+    "BDB1AEB769BBAEBDBEBBB769B1BBB97799B8BCB2BDB2B8B77569B1BBB969AEB7AD53525252B5B8ACAAB569B8B47569ACAF698669B9ACAAB5B571AFBE" ..
+    "B7ACBDB2B8B7717269BBAEBDBEBBB769B6B8ADAEB58390AEBD99B2BFB8BD717269AEB7AD7253525252B2AF69B8B469AAB7AD69ACAF69BDB1AEB769BB" ..
+    "AEBDBEBBB769ACAF7799B8BCB2BDB2B8B77569B7B2B569AEB7AD53525252BBAEBDBEBBB769B7B2B57569B7B2B5535252AEB7AD53535252B5B8ACAAB5" ..
+    "69AFBEB7ACBDB2B8B769B1AABC8AACBDB2BFAE9BAAB2AD9DB2B6AEBB90BEB2717253525252B5B8ACAAB569B8B47569AFB8BEB7AD698669B9ACAAB5B5" ..
+    "71AFBEB7ACBDB2B8B771725352525252B5B8ACAAB569B9B0698669B9B5AAC2AEBB838FB2B7AD8FB2BBBCBD8CB1B2B5AD98AF8CB5AABCBC716B99B5AA" ..
+    "C2AEBB90BEB26B725352525252B2AF69B7B8BD69B9B069BDB1AEB769BBAEBDBEBBB769AFAAB5BCAE69AEB7AD5352525252AFB8BB69A87569BF69B2B7" ..
+    "69B2B9AAB2BBBC71B9B08390AEBD8DAEBCACAEB7ADAAB7BDBC71727269ADB8535252525252B2AF69BF8392BC8A716B9DAEC1BD95AAABAEB56B7269AA" ..
+    "B7AD69BF779FB2BCB2ABB5AE69AAB7AD69BF778AABBCB8B5BEBDAE9CB2C3AE77A16987697969AAB7AD69BF778AABBCB8B5BEBDAE9CB2C3AE77A26987" ..
+    "697969BDB1AEB753525252525252B5B8ACAAB569AFBEB5B5698669BCBDBBB2B7B077B5B8C0AEBB71BF8390AEBD8FBEB5B597AAB6AE71727253525252" ..
+    "525252B2AF69BCBDBBB2B7B077AFB2B7AD71AFBEB5B575696BBBAAB2AD6B75697A7569BDBBBEAE7269BDB1AEB75352525252525252B5B8ACAAB569BD" ..
+    "C1BD698669BCBDBBB2B7B077B5B8C0AEBB71BF779DAEC1BD69B8BB696B6B725352525252525252B2AF69BCBDBBB2B7B077B6AABDACB171BDC1BD7569" ..
+    "6B6EAD74836EAD6EAD6B7269B8BB69BCBDBBB2B7B077AFB2B7AD71BDC1BD75696BB2BCB5AAB7AD6B75697A7569BDBBBEAE7269BDB1AEB769BBAEBDBE" ..
+    "BBB769BDBBBEAE69AEB7AD53525252525252AEB7AD535252525252AEB7AD5352525252AEB7AD5352525252BBAEBDBEBBB769AFAAB5BCAE53525252AE" ..
+    "B7AD7253525252BBAEBDBEBBB769B8B469AAB7AD69AFB8BEB7AD535252AEB7AD53535252B5B8ACAAB569AFBEB7ACBDB2B8B769B1AABC9BAAB2AD92BC" ..
+    "B5AAB7AD96AABBB4AEBBBC717253525252B5B8ACAAB569C0B8698669A0B8BBB4BCB9AAACAE838FB2B7AD8FB2BBBCBD8CB1B2B5AD716BA8A0B8BBB5AD" ..
+    "98BBB2B0B2B76B7253525252B5B8ACAAB569B5B8ACBC698669C0B869AAB7AD69C0B8838FB2B7AD8FB2BBBCBD8CB1B2B5AD716B95B8ACAABDB2B8B7BC" ..
+    "6B7253525252B2AF69B7B8BD69B5B8ACBC69BDB1AEB769BBAEBDBEBBB769AFAAB5BCAE69AEB7AD53525252AFB8BB69A87569B5B8AC69B2B769B2B9AA" ..
+    "B2BBBC71B5B8ACBC8390AEBD8CB1B2B5ADBBAEB771727269ADB85352525252B5B8ACAAB569B7698669BCBDBBB2B7B077B5B8C0AEBB71B5B8AC7797AA" ..
+    "B6AE725352525252B2AF69BCBDBBB2B7B077B6AABDACB171B775696BA7B2BCB5AAB7AD6EBC736EAD746D6B7269AAB7AD69B7B8BD69B2BC9CAEAA98BB" ..
+    "A0AABDAEBB97AAB6AE71B77269BDB1AEB769BBAEBDBEBBB769BDBBBEAE69AEB7AD53525252AEB7AD53525252BBAEBDBEBBB769AFAAB5BCAE535252AE" ..
+    "B7AD53535252B5B8ACAAB569AFBEB7ACBDB2B8B769B2BC92B7BCB2ADAE9BAAB2AD717269BBAEBDBEBBB769B1AABC8AACBDB2BFAE9BAAB2AD9DB2B6AE" ..
+    "BB90BEB2717269B8BB69B1AABC9BAAB2AD92BCB5AAB7AD96AABBB4AEBBBC717269AEB7AD535252B5B8ACAAB569AFBEB7ACBDB2B8B769ACB8B6B68F71" ..
+    "7253525252B5B8ACAAB569BB6986699BAEB9B5B2ACAABDAEAD9CBDB8BBAAB0AE838FB2B7AD8FB2BBBCBD8CB1B2B5AD716B9BAEB6B8BDAEBC6B725352" ..
+    "5252BBAEBDBEBBB769BB69AAB7AD69BB838FB2B7AD8FB2BBBCBD8CB1B2B5AD716B8CB8B6B68FA86B72535252AEB7AD53535252B5B8ACAAB569AFBEB7" ..
+    "ACBDB2B8B769ACB8B5B5AEACBD8EB7AEB6B2AEBC71B7AAB6AE8FB2B5BDAEBB7569B6AAC19BAAB7B0AE7253525252B5B8ACAAB569BBB8B8BD698669B9" ..
+    "B5AAC2AEBB778CB1AABBAAACBDAEBB69AAB7AD69B9B5AAC2AEBB778CB1AABBAAACBDAEBB838FB2B7AD8FB2BBBCBD8CB1B2B5AD716B91BEB6AAB7B8B2" ..
+    "AD9BB8B8BD99AABBBD6B7253525252B5B8ACAAB569AFB8B5ADAEBB698669A0B8BBB4BCB9AAACAE838FB2B7AD8FB2BBBCBD8CB1B2B5AD716B8EB7AEB6" ..
+    "B2AEBC6B7253525252B2AF69B7B8BD6971BBB8B8BD69AAB7AD69AFB8B5ADAEBB7269BDB1AEB769BBAEBDBEBBB769C4C669AEB7AD53525252B5B8ACAA" ..
+    "B569B5B2BCBD698669C4C653525252AFB8BB69A87569B669B2B769B2B9AAB2BBBC71AFB8B5ADAEBB8390AEBD8CB1B2B5ADBBAEB771727269ADB85352" ..
+    "525252B2AF6971B7B8BD69B7AAB6AE8FB2B5BDAEBB7269B8BB6971BCBDBBB2B7B077B5B8C0AEBB71B67797AAB6AE7269868669BCBDBBB2B7B077B5B8" ..
+    "C0AEBB71B7AAB6AE8FB2B5BDAEBB727269BDB1AEB7535252525252B5B8ACAAB569B1BEB6698669B6838FB2B7AD8FB2BBBCBD8CB1B2B5AD98AF8CB5AA" ..
+    "BCBC716B91BEB6AAB7B8B2AD6B72535252525252B5B8ACAAB569B1BBB9698669B6838FB2B7AD8FB2BBBCBD8CB1B2B5AD716B91BEB6AAB7B8B2AD9BB8" ..
+    "B8BD99AABBBD6B7269B8BB69B67799BBB2B6AABBC299AABBBD535252525252B2AF69B1BEB669AAB7AD69B1BEB67791AEAAB5BDB16987697969AAB7AD" ..
+    "69B1BBB969BDB1AEB753525252525252B5B8ACAAB569AD69866971B1BBB97799B8BCB2BDB2B8B7697669BBB8B8BD7799B8BCB2BDB2B8B7727796AAB0" ..
+    "B7B2BDBEADAE53525252525252B2AF69AD6985866971B6AAC19BAAB7B0AE69B8BB69B6AABDB177B1BEB0AE7269BDB1AEB75352525252525252B5B2BC" ..
+    "BDA46CB5B2BCBD6974697AA6698669C469B6B8ADAEB5698669B67569B1BBB9698669B1BBB97569ADB2BCBD698669AD7569B2BC8BB8BCBC698669B2BC" ..
+    "8BB8BCBC96B8ADAEB571B67569B1BEB67269C653525252525252AEB7AD535252525252AEB7AD5352525252AEB7AD53525252AEB7AD53525252BDAAAB" ..
+    "B5AE77BCB8BBBD71B5B2BCBD7569AFBEB7ACBDB2B8B771AA7569AB7269BBAEBDBEBBB769AA77ADB2BCBD698569AB77ADB2BCBD69AEB7AD7253525252" ..
+    "BBAEBDBEBBB769B5B2BCBD535252AEB7AD53535252B5B8ACAAB569AFBEB7ACBDB2B8B769ACB8B5B5AEACBD8EBFAEB7BD9DAABBB0AEBDBC71B6AAC19B" ..
+    "AAB7B0AE7253525252B5B8ACAAB569BCAEAA698669ADAEBDAEACBD9CAEAA717253525252B2AF69BCAEAA698686696B9CAEAA7A6B69BDB1AEB769BBAE" ..
+    "BDBEBBB769C4C669AEB7AD53525252B5B8ACAAB569BBB8B8BD698669B9B5AAC2AEBB778CB1AABBAAACBDAEBB69AAB7AD69B9B5AAC2AEBB778CB1AABB" ..
+    "AAACBDAEBB838FB2B7AD8FB2BBBCBD8CB1B2B5AD716B91BEB6AAB7B8B2AD9BB8B8BD99AABBBD6B7253525252B5B8ACAAB569AFB8B5ADAEBB698669A0" ..
+    "B8BBB4BCB9AAACAE838FB2B7AD8FB2BBBCBD8CB1B2B5AD716B8EB7AEB6B2AEBC6B7253525252B2AF69B7B8BD69AFB8B5ADAEBB69BDB1AEB769BBAEBD" ..
+    "BEBBB769C4C669AEB7AD53525252B5B8ACAAB569B5B2BCBD698669C4C653525252AFB8BB69A87569B669B2B769B2B9AAB2BBBC71AFB8B5ADAEBB8390" ..
+    "AEBD8CB1B2B5ADBBAEB771727269ADB85352525252B5B8ACAAB569B1BEB6698669B6838FB2B7AD8FB2BBBCBD8CB1B2B5AD98AF8CB5AABCBC716B91BE" ..
+    "B6AAB7B8B2AD6B725352525252B5B8ACAAB569B1BBB9698669B6838FB2B7AD8FB2BBBCBD8CB1B2B5AD716B91BEB6AAB7B8B2AD9BB8B8BD99AABBBD6B" ..
+    "7269B8BB69B67799BBB2B6AABBC299AABBBD5352525252B2AF69B1BEB669AAB7AD69B1BEB67791AEAAB5BDB16987697969AAB7AD69B1BBB969BDB1AE" ..
+    "B7535252525252B5B8ACAAB569B6AABDACB169866971BCAEAA698686696B9CAEAA7B6B69AAB7AD69B2BC8FAAACBDB8BBC28CB8BBAE71B67569B1BBB9" ..
+    "727269B8BB6971BCAEAA698686696B9CAEAA7C6B69AAB7AD69B2BC8CAABCBDB5AE99B2BBAABDAE71B1BBB97272535252525252B2AF69B6AABDACB169" ..
+    "BDB1AEB753525252525252B5B8ACAAB569AD698669BBB8B8BD69AAB7AD6971B1BBB97799B8BCB2BDB2B8B7697669BBB8B8BD7799B8BCB2BDB2B8B772" ..
+    "7796AAB0B7B2BDBEADAE69B8BB697953525252525252B2AF69AD6985866971B6AAC19BAAB7B0AE69B8BB69B6AABDB177B1BEB0AE7269BDB1AEB75352" ..
+    "525252525252B5B2BCBDA46CB5B2BCBD6974697AA6698669C469B6B8ADAEB5698669B67569B1BBB9698669B1BBB97569ADB2BCBD698669AD7569B2BC" ..
+    "8BB8BCBC698669B2BC8BB8BCBC96B8ADAEB571B67569B1BEB67269C653525252525252AEB7AD535252525252AEB7AD5352525252AEB7AD53525252AE" ..
+    "B7AD53525252BDAAABB5AE77BCB8BBBD71B5B2BCBD7569AFBEB7ACBDB2B8B771AA7569AB7269BBAEBDBEBBB769AA77ADB2BCBD698569AB77ADB2BCBD" ..
+    "69AEB7AD7253525252BBAEBDBEBBB769B5B2BCBD535252AEB7AD53535252B5B8ACAAB569AFBEB7ACBDB2B8B769ACB8B5B5AEACBD8BB8BCBC9DAABBB0" ..
+    "AEBDBC71BCAEB5AEACBDAEAD97AAB6AE7569B6AAC19BAAB7B0AE7569AAB5B5B8C09BAEB9B5B2ACAABDAEAD7253525252B5B8ACAAB569BBB8B8BD6986" ..
+    "69B9B5AAC2AEBB778CB1AABBAAACBDAEBB69AAB7AD69B9B5AAC2AEBB778CB1AABBAAACBDAEBB838FB2B7AD8FB2BBBCBD8CB1B2B5AD716B91BEB6AAB7" ..
+    "B8B2AD9BB8B8BD99AABBBD6B7253525252B5B8ACAAB569B5B2BCBD7569BCAEAEB7698669C4C67569C4C653525252B5B8ACAAB569BDAABBB0AEBD95B8" ..
+    "C0AEBB698669BCAEB5AEACBDAEAD97AAB6AE69AAB7AD69BCBDBBB2B7B077B5B8C0AEBB71BCAEB5AEACBDAEAD97AAB6AE7269B8BB696BAABEBDB86B53" ..
+    "525252B5B8ACAAB569AFBEB7ACBDB2B8B769BCACAAB771ACB8B7BDAAB2B7AEBB725352525252B2AF69B7B8BD69ACB8B7BDAAB2B7AEBB69BDB1AEB769" ..
+    "BBAEBDBEBBB769AEB7AD5352525252AFB8BB69A87569B669B2B769B2B9AAB2BBBC71ACB8B7BDAAB2B7AEBB8390AEBD8CB1B2B5ADBBAEB771727269AD" ..
+    "B8535252525252B2AF69B7B8BD69BCAEAEB7A4B6A669AAB7AD69B68392BC8A716B96B8ADAEB56B7269BDB1AEB753525252525252B5B8ACAAB569B1BE" ..
+    "B6698669B6838FB2B7AD8FB2BBBCBD8CB1B2B5AD98AF8CB5AABCBC716B91BEB6AAB7B8B2AD6B7253525252525252B2AF69B1BEB669AAB7AD69B1BEB6" ..
+    "7791AEAAB5BDB16987697969AAB7AD69B2BC8BB8BCBC96B8ADAEB571B67569B1BEB67269BDB1AEB75352525252525252B5B8ACAAB569B6B7698669BC" ..
+    "BDBBB2B7B077B5B8C0AEBB71B67797AAB6AE725352525252525252B2AF69BDAABBB0AEBD95B8C0AEBB698686696BAABEBDB86B69B8BB69B6B7698686" ..
+    "69BDAABBB0AEBD95B8C0AEBB69B8BB69BCBDBBB2B7B077AFB2B7AD71B6B77569BDAABBB0AEBD95B8C0AEBB75697A7569BDBBBEAE7269BDB1AEB75352" ..
+    "52525252525252B5B8ACAAB569B9B8BC7569B1BBB9698669B0AEBD96B8ADAEB599B8BC9CAAAFAE71B672535252525252525252B2AF69B9B8BC69BDB1" ..
+    "AEB753525252525252525252B5B8ACAAB569AD698669BBB8B8BD69AAB7AD6971B9B8BC697669BBB8B8BD7799B8BCB2BDB2B8B7727796AAB0B7B2BDBE" ..
+    "ADAE69B8BB697953525252525252525252B2AF69AD6985866971B6AAC19BAAB7B0AE69B8BB69B6AABDB177B1BEB0AE7269BDB1AEB753525252525252" ..
+    "52525252BCAEAEB7A4B6A6698669BDBBBEAE5352525252525252525252B5B2BCBDA46CB5B2BCBD6974697AA6698669C469B6B8ADAEB5698669B67569" ..
+    "B1BBB9698669B1BBB97569B9B8BC698669B9B8BC7569ADB2BCBD698669AD7569B2BC8BB8BCBC698669BDBBBEAE69C653525252525252525252AEB7AD" ..
+    "535252525252525252AEB7AD5352525252525252AEB7AD53525252525252AEB7AD535252525252AEB7AD5352525252AEB7AD53525252AEB7AD535252" ..
+    "52BCACAAB771A0B8BBB4BCB9AAACAE838FB2B7AD8FB2BBBCBD8CB1B2B5AD716B8EB7AEB6B2AEBC6B727253525252B2AF69AAB5B5B8C09BAEB9B5B2AC" ..
+    "AABDAEAD69BDB1AEB769BCACAAB7719BAEB9B5B2ACAABDAEAD9CBDB8BBAAB0AE7269AEB7AD53525252BDAAABB5AE77BCB8BBBD71B5B2BCBD7569AFBE" ..
+    "B7ACBDB2B8B771AA7569AB7269BBAEBDBEBBB769AA77ADB2BCBD698569AB77ADB2BCBD69AEB7AD7253525252BBAEBDBEBBB769B5B2BCBD535252AEB7" ..
+    "AD53535252B5B8ACAAB569AFBEB7ACBDB2B8B769ACB8B5B5AEACBD91BEB7BDAEBB9DAABBB0AEBDBC71B6AAC19BAAB7B0AE7569AAB5B5B8C09BAEB9B5" ..
+    "B2ACAABDAEAD7253525252B5B8ACAAB569BBB8B8BD698669B9B5AAC2AEBB778CB1AABBAAACBDAEBB69AAB7AD69B9B5AAC2AEBB778CB1AABBAAACBDAE" ..
+    "BB838FB2B7AD8FB2BBBCBD8CB1B2B5AD716B91BEB6AAB7B8B2AD9BB8B8BD99AABBBD6B7253525252B5B8ACAAB569B5B2BCBD7569BCAEAEB7698669C4" ..
+    "C67569C4C653525252B5B8ACAAB569AFBEB7ACBDB2B8B769BCACAAB771ACB8B7BDAAB2B7AEBB725352525252B2AF69B7B8BD69ACB8B7BDAAB2B7AEBB" ..
+    "69BDB1AEB769BBAEBDBEBBB769AEB7AD5352525252AFB8BB69A87569B669B2B769B2B9AAB2BBBC71ACB8B7BDAAB2B7AEBB8390AEBD8CB1B2B5ADBBAE" ..
+    "B771727269ADB8535252525252B2AF69B7B8BD69BCAEAEB7A4B6A669AAB7AD69B2BC91BEB7BDAEBB96B8ADAEB571B67269BDB1AEB753525252525252" ..
+    "B5B8ACAAB569B1BEB6698669B6838FB2B7AD8FB2BBBCBD8CB1B2B5AD98AF8CB5AABCBC716B91BEB6AAB7B8B2AD6B7253525252525252B2AF69B1BEB6" ..
+    "69AAB7AD69B1BEB67791AEAAB5BDB16987697969BDB1AEB75352525252525252B5B8ACAAB569B9B8BC7569B1BBB9698669B0AEBD96B8ADAEB599B8BC" ..
+    "9CAAAFAE71B6725352525252525252B2AF69B9B8BC69BDB1AEB7535252525252525252B5B8ACAAB569AD698669BBB8B8BD69AAB7AD6971B9B8BC6976" ..
+    "69BBB8B8BD7799B8BCB2BDB2B8B7727796AAB0B7B2BDBEADAE69B8BB6979535252525252525252B2AF69AD6985866971B6AAC19BAAB7B0AE69B8BB69" ..
+    "B6AABDB177B1BEB0AE7269BDB1AEB753525252525252525252BCAEAEB7A4B6A6698669BDBBBEAE53525252525252525252B5B2BCBDA46CB5B2BCBD69" ..
+    "74697AA6698669C469B6B8ADAEB5698669B67569B1BBB9698669B1BBB97569B9B8BC698669B9B8BC7569ADB2BCBD698669AD7569B2BC8BB8BCBC6986" ..
+    "69BDBBBEAE69C6535252525252525252AEB7AD5352525252525252AEB7AD53525252525252AEB7AD535252525252AEB7AD5352525252AEB7AD535252" ..
+    "52AEB7AD53525252BCACAAB771A0B8BBB4BCB9AAACAE838FB2B7AD8FB2BBBCBD8CB1B2B5AD716B8EB7AEB6B2AEBC6B727253525252B2AF69AAB5B5B8" ..
+    "C09BAEB9B5B2ACAABDAEAD69BDB1AEB769BCACAAB7719BAEB9B5B2ACAABDAEAD9CBDB8BBAAB0AE7269AEB7AD53525252BDAAABB5AE77BCB8BBBD71B5" ..
+    "B2BCBD7569AFBEB7ACBDB2B8B771AA7569AB7269BBAEBDBEBBB769AA77ADB2BCBD698569AB77ADB2BCBD69AEB7AD7253525252BBAEBDBEBBB769B5B2" ..
+    "BCBD535252AEB7AD53535252B5B8ACAAB569AFBEB7ACBDB2B8B769ACB8B5B5AEACBD9BAAB2AD9DAABBB0AEBDBC71B6AAC19BAAB7B0AE7253525252B5" ..
+    "B8ACAAB569BBB8B8BD698669B9B5AAC2AEBB778CB1AABBAAACBDAEBB69AAB7AD69B9B5AAC2AEBB778CB1AABBAAACBDAEBB838FB2B7AD8FB2BBBCBD8C" ..
+    "B1B2B5AD716B91BEB6AAB7B8B2AD9BB8B8BD99AABBBD6B7253525252B2AF69B7B8BD69BBB8B8BD69BDB1AEB769BBAEBDBEBBB769C4C669AEB7AD5352" ..
+    "5252B5B8ACAAB569B5B2BCBD7569BCAEAEB7698669C4C67569C4C653525252B5B8ACAAB569AFB8B5ADAEBB698669A0B8BBB4BCB9AAACAE838FB2B7AD" ..
+    "8FB2BBBCBD8CB1B2B5AD716B8EB7AEB6B2AEBC6B7253525252B2AF69AFB8B5ADAEBB69BDB1AEB75352525252AFB8BB69A87569B669B2B769B2B9AAB2" ..
+    "BBBC71AFB8B5ADAEBB8390AEBD8CB1B2B5ADBBAEB771727269ADB8535252525252B5B8ACAAB569B1BEB6698669B6838FB2B7AD8FB2BBBCBD8CB1B2B5" ..
+    "AD98AF8CB5AABCBC716B91BEB6AAB7B8B2AD6B72535252525252B5B8ACAAB569B1BBB9698669B6838FB2B7AD8FB2BBBCBD8CB1B2B5AD716B91BEB6AA" ..
+    "B7B8B2AD9BB8B8BD99AABBBD6B7269B8BB69B67799BBB2B6AABBC299AABBBD535252525252B2AF69B1BEB669AAB7AD69B1BEB67791AEAAB5BDB16987" ..
+    "697969AAB7AD69B1BBB969BDB1AEB753525252525252B5B8ACAAB569AD69866971B1BBB97799B8BCB2BDB2B8B7697669BBB8B8BD7799B8BCB2BDB2B8" ..
+    "B7727796AAB0B7B2BDBEADAE53525252525252B2AF69AD6985866971B6AAC19BAAB7B0AE69B8BB69B6AABDB177B1BEB0AE7269BDB1AEB75352525252" ..
+    "525252BCAEAEB7A4B6A6698669BDBBBEAE5352525252525252B5B2BCBDA46CB5B2BCBD6974697AA6698669C469B6B8ADAEB5698669B67569B1BBB969" ..
+    "8669B1BBB97569ADB2BCBD698669AD7569B2BC8BB8BCBC698669B2BC8BB8BCBC96B8ADAEB571B67569B1BEB67269C653525252525252AEB7AD535252" ..
+    "525252AEB7AD5352525252AEB7AD53525252AEB7AD53525252BDAAABB5AE77BCB8BBBD71B5B2BCBD7569AFBEB7ACBDB2B8B771AA7569AB7253525252" ..
+    "52B2AF69AA77B2BC8BB8BCBC69C78669AB77B2BC8BB8BCBC69BDB1AEB769BBAEBDBEBBB769AA77B2BC8BB8BCBC69AEB7AD5352525252BBAEBDBEBBB7" ..
+    "69AA77ADB2BCBD698569AB77ADB2BCBD53525252AEB7AD7253525252BBAEBDBEBBB769B5B2BCBD535252AEB7AD53535252B5B8ACAAB569AFBEB7ACBD" ..
+    "B2B8B769BBAEAFBBAEBCB18BB8BCBC95B2BCBD717253525252ADAEBDAEACBD9CAEAA717253525252B5B8ACAAB569BCAEAEB7698669C469A46BAABEBD" ..
+    "B86BA6698669BDBBBEAE69C653525252B5B8ACAAB569B5B2BCBD698669C4696B8ABEBDB86B69C653525252B5B8ACAAB569AFBEB7ACBDB2B8B769BCAC" ..
+    "AAB78AB5B2BFAE71ACB8B7BDAAB2B7AEBB725352525252B2AF69B7B8BD69ACB8B7BDAAB2B7AEBB69BDB1AEB769BBAEBDBEBBB769AEB7AD5352525252" ..
+    "AFB8BB69A87569B669B2B769B2B9AAB2BBBC71ACB8B7BDAAB2B7AEBB8390AEBD8CB1B2B5ADBBAEB771727269ADB8535252525252B2AF69B68392BC8A" ..
+    "716B96B8ADAEB56B7269BDB1AEB753525252525252B5B8ACAAB569B1BEB6698669B6838FB2B7AD8FB2BBBCBD8CB1B2B5AD98AF8CB5AABCBC716B91BE" ..
+    "B6AAB7B8B2AD6B7253525252525252B2AF69B1BEB669AAB7AD69B1BEB67791AEAAB5BDB16987697969AAB7AD69B2BC8BB8BCBC96B8ADAEB571B67569" ..
+    "B1BEB67269BDB1AEB75352525252525252B5B8ACAAB569B4698669BCBDBBB2B7B077B5B8C0AEBB71B67797AAB6AE725352525252525252B2AF69B7B8" ..
+    "BD69BCAEAEB7A4B4A669BDB1AEB769BCAEAEB7A4B4A6698669BDBBBEAE8469B5B2BCBDA46CB5B2BCBD6974697AA6698669B67797AAB6AE69AEB7AD53" ..
+    "525252525252AEB7AD535252525252AEB7AD5352525252AEB7AD53525252AEB7AD53525252BCACAAB78AB5B2BFAE71A0B8BBB4BCB9AAACAE838FB2B7" ..
+    "AD8FB2BBBCBD8CB1B2B5AD716B8EB7AEB6B2AEBC6B727253525252BCACAAB78AB5B2BFAE719BAEB9B5B2ACAABDAEAD9CBDB8BBAAB0AE7253525252AB" ..
+    "B8BCBC95B2BCBD698669B5B2BCBD53525252B5B8ACAAB569AFB8BEB7AD698669AFAAB5BCAE53525252AFB8BB69A87569B7AAB6AE69B2B769B2B9AAB2" ..
+    "BBBC71ABB8BCBC95B2BCBD7269ADB85352525252B2AF69BCBDBBB2B7B077B5B8C0AEBB71B7AAB6AE7269868669BCBDBBB2B7B077B5B8C0AEBB71BCBD" ..
+    "AABDAE77BCAEB5AEACBDAEAD8BB8BCBC7269BDB1AEB7535252525252BCBDAABDAE77BCAEB5AEACBDAEAD8BB8BCBC698669B7AAB6AE8469AFB8BEB7AD" ..
+    "698669BDBBBEAE8469ABBBAEAAB45352525252AEB7AD53525252AEB7AD53525252B2AF69B7B8BD69AFB8BEB7AD69BDB1AEB769BCBDAABDAE77BCAEB5" ..
+    "AEACBDAEAD8BB8BCBC6986696B8ABEBDB86B69AEB7AD535252AEB7AD53535252B5B8ACAAB569AFBEB7ACBDB2B8B769B2BC8FAABBB68AACBDB2BFAE71" ..
+    "7253525252B2AF69B7B8BD69BBBEB7B7B2B7B069B8BB69BEB7B5B8AAADAEAD69BDB1AEB769BBAEBDBEBBB769AFAAB5BCAE69AEB7AD53525252BBAEBD" ..
+    "BEBBB769BCBDAABDAE77AABEBDB88FAABBB695AEBFAEB569B8BB69BCBDAABDAE77AABEBDB88FAABBB68BB8BCBC69B8BB69BCBDAABDAE77AABEBDB88F" ..
+    "AABBB691BEB7BDAEBB69B8BB69BCBDAABDAE77AABEBDB88FAABBB68EBFAEB7BD5352525252B8BB6971BCBDAABDAE77AABEBDB88FAABBB69BAAB2AD69" ..
+    "AAB7AD69B2BC92B7BCB2ADAE9BAAB2AD717272535252AEB7AD53535252B5B8ACAAB569AFBEB7ACBDB2B8B769B1B8B8B48CB1AABBAAACBDAEBB9DB8B8" ..
+    "B5BC71ACB1AABB7253525252B2AF69B7B8BD69ACB1AABB69BDB1AEB769BBAEBDBEBBB769AEB7AD53525252ACB8B7B7BCA46CACB8B7B7BC6974697AA6" ..
+    "698669ACB1AABB778CB1B2B5AD8AADADAEAD838CB8B7B7AEACBD71AFBEB7ACBDB2B8B771ACB1B2B5AD725352525252B2AF69ACB1B2B5AD8392BC8A71" ..
+    "6B9DB8B8B56B7269BDB1AEB769B6AAB7BEAAB58EBABEB2B99EB7BDB2B5698669B8BC77ACB5B8ACB471726974697A777E69AEB7AD53525252AEB7AD72" ..
+    "535252AEB7AD53535252B5B8ACAAB569AFBEB7ACBDB2B8B769ACB5AEAABB8FB5B2B0B1BD9BB2B0717253525252B2AF69AFB5B2B0B1BD8B9F69BDB1AE" ..
+    "B769B9ACAAB5B571AFBEB7ACBDB2B8B7717269AFB5B2B0B1BD8B9F838DAEBCBDBBB8C2717269AEB7AD728469AFB5B2B0B1BD8B9F698669B7B2B569AE" ..
+    "B7AD53525252B2AF69AFB5B2B0B1BD8B9069BDB1AEB769B9ACAAB5B571AFBEB7ACBDB2B8B7717269AFB5B2B0B1BD8B90838DAEBCBDBBB8C2717269AE" ..
+    "B7AD728469AFB5B2B0B1BD8B90698669B7B2B569AEB7AD535252AEB7AD53535252B2AF69B9B5AAC2AEBB778CB1AABBAAACBDAEBB69BDB1AEB769B1B8" ..
+    "B8B48CB1AABBAAACBDAEBB9DB8B8B5BC71B9B5AAC2AEBB778CB1AABBAAACBDAEBB7269AEB7AD535252ACB8B7B7BCA46CACB8B7B7BC6974697AA66986" ..
+    "69B9B5AAC2AEBB778CB1AABBAAACBDAEBB8AADADAEAD838CB8B7B7AEACBD71AFBEB7ACBDB2B8B771ACB1AABB7253525252ACB5AEAABB8FB5B2B0B1BD" ..
+    "9BB2B0717253525252BDAAABB5AE77ACB5AEAABB71BCAABFAEAD8CB8B5B5B2BCB2B8B77253525252AFB5B2B0B1BD90B8AAB57569B5B8ACB4AEAD9BAA" ..
+    "B2AD90B8AAB57569B5B8ACB4AEAD9BAAB2AD94AEC2698669B7B2B57569B7B2B57569B7B2B553525252B7B88EB7AEB6C29DB2ACB4BC69866979535252" ..
+    "52BDAAABB5AE77ACB5AEAABB71ACB5AEAABBAEAD92BCB5AAB7AD8CAEB7BDAEBBBC7253525252BDAAABB5AE77ACB5AEAABB71BFB2BCB2BDAEAD9BAAB2" ..
+    "AD92BCB5AAB7ADBC7253525252B1B8B8B48CB1AABBAAACBDAEBB9DB8B8B5BC71ACB1AABB72535252AEB7AD7253535252B5B8ACAAB569AFBEB7ACBDB2" ..
+    "B8B769BBAEBABEAEBCBD91BEB7BDAEBB9ABEAEBCBD717253525252B5B8ACAAB569BBAEB6B8BDAE698669ACB8B6B68F717253525252B2AF69B7B8BD69" ..
+    "BBAEB6B8BDAE69BDB1AEB769BBAEBDBEBBB769AEB7AD53525252B9ACAAB5B571AFBEB7ACBDB2B8B7717269BBAEB6B8BDAE8392B7BFB8B4AE9CAEBBBF" ..
+    "AEBB716B8EB5B2BDAE91BEB7BDAEBB6B7269AEB7AD7253525252B9ACAAB5B571AFBEB7ACBDB2B8B7717269BBAEB6B8BDAE8392B7BFB8B4AE9CAEBBBF" ..
+    "AEBB716B91BEB7BDAEBB9ABEAEBCBD6B75696B9CBDAABBBD9ABEAEBCBD6B7269AEB7AD7253525252B9ACAAB5B571AFBEB7ACBDB2B8B7717269BBAEB6" ..
+    "B8BDAE8392B7BFB8B4AE9CAEBBBFAEBB716B91BEB7BDAEBB9ABEAEBCBD6B7269AEB7AD7253525252B1BEB7BDAEBB9ABEAEBCBD9DAAB4AEB7698669BD" ..
+    "BBBEAE535252AEB7AD53535252B5B8ACAAB569AFBEB7ACBDB2B8B769AAB9B9B5C297B88CB5B2B971ACB1AABB7569AEB7AAABB5AEAD7253525252B2AF" ..
+    "69B7B8BD69ACB1AABB69BDB1AEB769BBAEBDBEBBB769AEB7AD53525252B2AF69AEB7AAABB5AEAD69BDB1AEB75352525252AFB8BB69A87569B9AABBBD" ..
+    "69B2B769B2B9AAB2BBBC71ACB1AABB8390AEBD8DAEBCACAEB7ADAAB7BDBC71727269ADB8535252525252B2AF69B9AABBBD8392BC8A716B8BAABCAE99" ..
+    "AABBBD6B7269BDB1AEB753525252525252B2AF69BCAABFAEAD8CB8B5B5B2BCB2B8B7A4B9AABBBDA669868669B7B2B569BDB1AEB769BCAABFAEAD8CB8" ..
+    "B5B5B2BCB2B8B7A4B9AABBBDA6698669B9AABBBD778CAAB78CB8B5B5B2ADAE69AEB7AD53525252525252B9AABBBD778CAAB78CB8B5B5B2ADAE698669" ..
+    "AFAAB5BCAE535252525252AEB7AD5352525252AEB7AD53525252AEB5BCAE5352525252AFB8BB69B9AABBBD7569B9BBAEBF69B2B769B9AAB2BBBC71BC" ..
+    "AABFAEAD8CB8B5B5B2BCB2B8B77269ADB8535252525252B2AF69B9AABBBD69AAB7AD69B9AABBBD7799AABBAEB7BD69BDB1AEB769B9ACAAB5B571AFBE" ..
+    "B7ACBDB2B8B7717269B9AABBBD778CAAB78CB8B5B5B2ADAE698669B9BBAEBF69AEB7AD7269AEB7AD5352525252AEB7AD5352525252BDAAABB5AE77AC" ..
+    "B5AEAABB71BCAABFAEAD8CB8B5B5B2BCB2B8B77253525252AEB7AD535252AEB7AD53535252B5B8ACAAB569AFBEB7ACBDB2B8B769AEB7BCBEBBAE8FB5" ..
+    "B2B0B1BD9BB2B071BBB8B8BD7253525252B2AF69B7B8BD69BBB8B8BD69BDB1AEB769BBAEBDBEBBB769AEB7AD53525252B2AF69B7B8BD69AFB5B2B0B1" ..
+    "BD8B9F69B8BB69AFB5B2B0B1BD8B9F7799AABBAEB7BD69C78669BBB8B8BD69BDB1AEB75352525252B2AF69AFB5B2B0B1BD8B9F69BDB1AEB769B9ACAA" ..
+    "B5B571AFBEB7ACBDB2B8B7717269AFB5B2B0B1BD8B9F838DAEBCBDBBB8C2717269AEB7AD7269AEB7AD5352525252AFB5B2B0B1BD8B9F69866992B7BC" ..
+    "BDAAB7ACAE77B7AEC0716B8BB8ADC29FAEB5B8ACB2BDC26B725352525252AFB5B2B0B1BD8B9F7797AAB6AE6986696BA3AEC38FB5B2B0B1BD9FAEB5B8" ..
+    "ACB2BDC26B5352525252AFB5B2B0B1BD8B9F7796AAC18FB8BBACAE6986699FAEACBDB8BB7C77B7AEC0717AAE7F75697AAE7F75697AAE7F7253525252" ..
+    "52AFB5B2B0B1BD8B9F779FAEB5B8ACB2BDC26986699FAEACBDB8BB7C77C3AEBBB85352525252AFB5B2B0B1BD8B9F7799AABBAEB7BD698669BBB8B8BD" ..
+    "53525252AEB7AD53525252B2AF69B7B8BD69AFB5B2B0B1BD8B9069B8BB69AFB5B2B0B1BD8B907799AABBAEB7BD69C78669BBB8B8BD69BDB1AEB75352" ..
+    "525252B2AF69AFB5B2B0B1BD8B9069BDB1AEB769B9ACAAB5B571AFBEB7ACBDB2B8B7717269AFB5B2B0B1BD8B90838DAEBCBDBBB8C2717269AEB7AD72" ..
+    "69AEB7AD5352525252AFB5B2B0B1BD8B9069866992B7BCBDAAB7ACAE77B7AEC0716B8BB8ADC290C2BBB86B725352525252AFB5B2B0B1BD8B907797AA" ..
+    "B6AE6986696BA3AEC38FB5B2B0B1BD90C2BBB86B5352525252AFB5B2B0B1BD8B
